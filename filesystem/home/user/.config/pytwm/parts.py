@@ -364,7 +364,7 @@ def exit_menu():
     }, prompt="Exit:")
 
 
-def toggle_notifications():
+def toggle_notifications(arg=None):
     if notifications_paused():
         pause_notifications(False)
         notify("Notifications on")
