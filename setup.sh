@@ -44,7 +44,7 @@ PKGS=(
   unzip
   flameshot
   nsxiv
-  neovim
+  helix
   leaf-markdown-viewer-bin
   helium-browser-bin
   picom

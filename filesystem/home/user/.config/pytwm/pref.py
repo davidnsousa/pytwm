@@ -57,7 +57,7 @@ screen_off = None            # minutes idle before the screen turns off; None: n
 # ============================================================================
 
 terminal         = ["alacritty"]   # term("prog") runs prog in it
-editor           = ["nvim"]
+editor           = ["helix"]
 browser          = default_browser   # or one, e.g. ["firefox"]
 file_manager     = ["qfm"]
 screenshot       = ["flameshot", "gui"]

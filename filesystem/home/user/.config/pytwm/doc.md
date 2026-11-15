@@ -195,7 +195,7 @@ Each program is a command: the program and its options, e.g. `["flameshot", "gui
 def keys():
     return {
         "super+w":       ["vivaldi"],            # run a command
-        "super+e":       term("nvim"),           # run a program in the terminal
+        "super+e":       term("helix"),          # run a program in the terminal
         "XF86AudioMute": sh("pactl set-sink-mute @DEFAULT_SINK@ toggle"),   # a shell line
         "super+shift+l": lock,                   # call a function
         "super+Right":   (focusdir, "right"),    # call a function with a value

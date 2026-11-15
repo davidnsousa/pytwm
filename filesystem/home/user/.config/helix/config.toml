@@ -1,0 +1,24 @@
+theme = "catppuccin_mocha"
+
+[editor]
+line-number = "absolute"
+bufferline = "multiple"
+true-color = true
+
+[editor.cursor-shape]
+insert = "bar"
+
+[editor.file-picker]
+hidden = false
+
+[keys.normal]
+y = "yank_to_clipboard"
+p = "paste_clipboard_after"
+P = "paste_clipboard_before"
+tab = "goto_next_buffer"
+C-tab = "goto_previous_buffer"
+
+[keys.select]
+y = "yank_to_clipboard"
+p = "paste_clipboard_after"
+P = "paste_clipboard_before"

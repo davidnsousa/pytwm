@@ -2,8 +2,8 @@
 # file; put your own settings in ~/.bashrc, this file is replaced on update.
 
 # editor for git commit, sudoedit, visudo and other command-line tools
-export EDITOR=nvim
-export VISUAL=nvim
+export EDITOR=helix
+export VISUAL=helix
 
 # dialog colors that read well on the translucent terminal
 export DIALOGRC=~/.config/pytwm/dialogrc

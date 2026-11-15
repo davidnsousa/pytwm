@@ -12,9 +12,9 @@ style = { shape = "Beam", blinking = "On" }
 unfocused_hollow = true
 
 [colors]
-transparent_background_colors = true   # also programs' own backgrounds (nvim, btop...)
+transparent_background_colors = true   # also programs' own backgrounds (helix, btop...)
 
-# Catppuccin Mocha, the same theme as nvim
+# Catppuccin Mocha, the same theme as helix
 [colors.primary]
 background = "#1e1e2e"
 foreground = "#cdd6f4"
@@ -42,3 +42,11 @@ blue = "#89b4fa"
 magenta = "#f5c2e7"
 cyan = "#94e2d5"
 white = "#a6adc8"
+
+# Ctrl+Tab otherwise arrives as a plain Tab: send its own code, only in
+# full-screen programs (helix uses it for the previous tab)
+[[keyboard.bindings]]
+key = "Tab"
+mods = "Control"
+mode = "Alt"
+chars = "\u001b[9;5u"
