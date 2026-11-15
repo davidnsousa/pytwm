@@ -550,10 +550,13 @@ def battery_changed(line):
 
 def battery_status_check():
     status = battery_read(_battery["path"], "status")
+    # each takes away the notices that no longer apply, shown or waiting
     if status == "Discharging" and _battery["status"] != "Discharging":
+        notify_dismiss("Battery charging")
         notify("Battery discharging")
     elif status == "Charging" and _battery["status"] != "Charging":
-        notify_dismiss("Battery low!")      # plugged in: the warnings no longer apply
+        notify_dismiss("Battery low!")
+        notify_dismiss("Battery discharging")
         notify("Battery charging")
     _battery["status"] = status
 

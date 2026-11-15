@@ -324,7 +324,7 @@ System menu → Printers & scanners shows only when CUPS is installed (`setup.sh
 
 Loops in `parts.py`, started by `watchers()`. pytwm calls it on `session_display` every time it starts, after a reload too, since the loops end with the process it replaces:
 
-- `battery_watch()`: notifies when the charger is plugged in or out, and warns when the battery is at or below `battery_low` percent. Plugging the charger in takes the low-battery warnings away.
+- `battery_watch()`: notifies when the charger is plugged in or out, and warns when the battery is at or below `battery_low` percent. Plugging the charger in takes the low-battery and "discharging" notices away; unplugging it takes "charging" away.
 - `updates_watch()`: looks for package updates and a newer pytwm every hour, for the status.
 
 ## Functions for pref.py
