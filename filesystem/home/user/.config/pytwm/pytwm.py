@@ -3006,6 +3006,16 @@ def notify(text, ms=None, urgency=None):
            + (["-u", urgency] if urgency else []) + [text])
 
 
+def notify_dismiss(text):
+    """Take away the notifications with this text, shown or waiting, e.g. one
+    from notify(text) that no longer applies."""
+    def dismiss():
+        for n in list(notify_queue):
+            if text in (n["summary"], n["body"]):
+                notify_close(n, REASON_CLOSED)
+    call_main(dismiss)
+
+
 def term(*cmd, ns=None):
     """A command that opens `cmd` in your terminal (`terminal` in pref.py)."""
     terminal = (ns or prefns).get("terminal", ["xterm"])

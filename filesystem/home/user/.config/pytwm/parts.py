@@ -553,7 +553,8 @@ def battery_status_check():
     if status == "Discharging" and _battery["status"] != "Discharging":
         notify("Battery discharging")
     elif status == "Charging" and _battery["status"] != "Charging":
-        notify("Battery Charging")
+        notify_dismiss("Battery low!")      # plugged in: the warnings no longer apply
+        notify("Battery charging")
     _battery["status"] = status
 
 

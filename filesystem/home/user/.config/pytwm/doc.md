@@ -324,7 +324,7 @@ System menu → Printers & scanners shows only when CUPS is installed (`setup.sh
 
 Loops in `parts.py`, started by `watchers()`. pytwm calls it on `session_display` every time it starts, after a reload too, since the loops end with the process it replaces:
 
-- `battery_watch()`: notifies when the charger is plugged in or out, and warns when the battery is at or below `battery_low` percent.
+- `battery_watch()`: notifies when the charger is plugged in or out, and warns when the battery is at or below `battery_low` percent. Plugging the charger in takes the low-battery warnings away.
 - `updates_watch()`: looks for package updates and a newer pytwm every hour, for the status.
 
 ## Functions for pref.py
@@ -338,6 +338,7 @@ A command is a list (`["prog", "arg"]`) or a shell line (`"prog | prog"`).
 | `sh("cmd")` | a shell line as a command |
 | `term("prog")` | a command that runs `prog` in the terminal |
 | `notify(text, ms=None, urgency=None)` | show a notification; `urgency`: `"low"`, `"normal"` or `"critical"` |
+| `notify_dismiss(text)` | take away the notifications with this text |
 | `menu(items, prompt=None, lines=None)` | show a menu; returns the item picked, or `None` |
 | `choose({"text": action}, prompt=None)` | show a menu and run the action picked |
 | `in_background(func, *args)` | run a function in the background |
