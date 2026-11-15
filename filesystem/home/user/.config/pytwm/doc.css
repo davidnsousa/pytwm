@@ -1,31 +1,40 @@
-/* The style of the Help page, made from doc.md (Catppuccin Mocha) */
-:root {
-  --bg: #1e1e2e; --surface: #313244; --mantle: #181825; --text: #cdd6f4;
-  --subtext: #a6adc8; --accent: #89b4fa; --code: #f5c2e7; --border: #45475a;
-}
+/* The style of the Help page, made from doc.md. The colors and fonts come from
+   pref.py (background, text, text_active, border, accent, gtk "font", fonts):
+   pytwm puts them in the variables below when it makes the page. */
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body {
-  margin: 0; background: var(--bg); color: var(--text);
-  font: 16px/1.6 system-ui, sans-serif;
+  margin: 0; background: var(--background); color: var(--text);
+  font: 16px/1.6 var(--font), sans-serif;
+  --link: color-mix(in srgb, var(--accent) 55%, var(--text-active));
+  --surface: color-mix(in srgb, var(--text) 9%, var(--background));
+  --deep: color-mix(in srgb, black 25%, var(--background));
 }
-main { max-width: 52rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
-h1, h2, h3 { line-height: 1.25; scroll-margin-top: 1rem; }
-h1 { font-size: 2rem; margin-top: 0; }
-h2 { margin-top: 2.5rem; padding-bottom: .3rem; border-bottom: 1px solid var(--border); }
-h3 { margin-top: 1.8rem; color: var(--accent); }
-a { color: var(--accent); }
+::selection { background: var(--accent); color: var(--text-active); }
+main { max-width: 52rem; margin: 0 auto; padding: 2.5rem 1rem 4rem; }
+h1, h2, h3 { color: var(--text-active); line-height: 1.25; scroll-margin-top: 1rem; }
+h1 {
+  font-size: 2.2rem; margin: 0 0 1rem; padding-bottom: .5rem;
+  border-bottom: 3px solid var(--accent);
+}
+h2 { margin-top: 2.8rem; padding-left: .7rem; border-left: 4px solid var(--accent); }
+h3 { margin-top: 1.8rem; color: var(--link); }
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:hover { color: var(--text-active); }
 code {
-  font-family: "JetBrainsMono Nerd Font", ui-monospace, monospace; font-size: .9em;
-  color: var(--code); background: var(--surface); padding: .1em .35em; border-radius: 4px;
+  font-family: var(--mono), monospace; font-size: .9em; color: var(--text-active);
+  background: var(--surface); padding: .1em .35em; border-radius: 4px;
 }
 pre {
-  background: var(--mantle); border: 1px solid var(--border); border-radius: 8px;
-  padding: 1rem; overflow-x: auto; line-height: 1.45;
+  background: var(--deep); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+  border-radius: 6px; padding: 1rem; overflow-x: auto; line-height: 1.45;
 }
 pre code { background: none; padding: 0; color: var(--text); }
-.wrap { overflow-x: auto; margin: 1rem 0; }
+.wrap { overflow-x: auto; margin: 1rem 0; border: 1px solid var(--border); border-radius: 6px; }
 table { border-collapse: collapse; width: 100%; }
-th, td { text-align: left; vertical-align: top; padding: .45rem .7rem; border-bottom: 1px solid var(--border); }
-th { color: var(--subtext); font-weight: 600; }
+th, td { text-align: left; vertical-align: top; padding: .5rem .75rem; }
+th { background: var(--accent); color: var(--text-active); font-weight: 600; }
+tr + tr td { border-top: 1px solid var(--border); }
+tbody tr:nth-child(even) { background: var(--surface); }
 li { margin: .2rem 0; }
+li::marker { color: var(--link); }

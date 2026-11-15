@@ -333,23 +333,29 @@ doc_page = HOME + "/.cache/pytwm/doc.html"
 
 
 def help_open():
-    """Opens doc.md in the browser, as a web page styled by doc.css. The page is
-    made again only when doc.md has changed since."""
+    """Opens doc.md in the browser, as a web page styled by doc.css in pytwm's
+    colors and fonts. The page is made again when doc.md, doc.css or pref.py
+    has changed since."""
+    sources = (doc_file, doc_css, prefs_file)
     try:
-        if not os.path.exists(doc_page) or os.path.getmtime(doc_page) < os.path.getmtime(doc_file):
-            import html
+        if not os.path.exists(doc_page) or os.path.getmtime(doc_page) < max(map(os.path.getmtime, sources)):
             import markdown
             with open(doc_file, encoding="utf-8") as f:
                 body = markdown.markdown(f.read(), extensions=["tables", "fenced_code", "toc"])
             body = body.replace("<table>", '<div class="wrap"><table>').replace("</table>", "</table></div>")
+            with open(doc_css, encoding="utf-8") as f:
+                css = f.read()
+            ui_font = gtk.get("font", "sans-serif").rsplit(" ", 1)[0]   # "DejaVu Sans 10": the family
+            mono_font = fonts[0].split(":")[0]
+            theme = (":root { --background: %s; --text: %s; --text-active: %s; --border: %s; "
+                     "--accent: %s; --font: \"%s\"; --mono: \"%s\"; color-scheme: dark; }\n"
+                     % (background, text, text_active, border, accent, ui_font, mono_font))
             os.makedirs(os.path.dirname(doc_page), exist_ok=True)
             with open(doc_page, "w", encoding="utf-8") as f:
                 f.write('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
                         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-                        "<title>pytwm</title>\n"
-                        '<link rel="stylesheet" href="file://%s">\n'
-                        "</head>\n<body>\n<main>\n%s\n</main>\n</body>\n</html>\n"
-                        % (html.escape(doc_css), body))
+                        "<title>pytwm help</title>\n<style>\n%s%s</style>\n</head>\n"
+                        "<body>\n<main>\n%s\n</main>\n</body>\n</html>\n" % (theme, css, body))
     except ImportError:
         notify("Help needs the markdown package: run setup.sh")
         return
