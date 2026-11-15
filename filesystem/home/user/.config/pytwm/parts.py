@@ -328,6 +328,32 @@ def notifications_status():
 
 HOME = os.path.expanduser("~")
 doc_file = os.path.join(os.path.dirname(pytwm_file), "doc.md")
+doc_css = os.path.join(os.path.dirname(pytwm_file), "doc.css")
+doc_page = HOME + "/.cache/pytwm/doc.html"
+
+
+def help_open():
+    """Opens doc.md in the browser, as a web page styled by doc.css. The page is
+    made again only when doc.md has changed since."""
+    try:
+        if not os.path.exists(doc_page) or os.path.getmtime(doc_page) < os.path.getmtime(doc_file):
+            import html
+            import markdown
+            with open(doc_file, encoding="utf-8") as f:
+                body = markdown.markdown(f.read(), extensions=["tables", "fenced_code", "toc"])
+            body = body.replace("<table>", '<div class="wrap"><table>').replace("</table>", "</table></div>")
+            os.makedirs(os.path.dirname(doc_page), exist_ok=True)
+            with open(doc_page, "w", encoding="utf-8") as f:
+                f.write('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+                        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+                        "<title>pytwm</title>\n"
+                        '<link rel="stylesheet" href="file://%s">\n'
+                        "</head>\n<body>\n<main>\n%s\n</main>\n</body>\n</html>\n"
+                        % (html.escape(doc_css), body))
+    except ImportError:
+        notify("Help needs the markdown package: run setup.sh")
+        return
+    launch([*browser, doc_page])
 
 config_files = [
     prefs_file, HOME + "/.bashrc",
@@ -346,7 +372,7 @@ def system_menu(arg):
         "Printers & scanners":  printers_menu if shutil.which("lpstat") else None,   # CUPS installed
         "Configuration files":  lambda: launch(term(*editor, *config_files)),
         "Shortcuts":            keys_menu,                # the keys and buttons set now
-        "Help":                 lambda: launch(term("leaf", "--theme", "catppuccin-mocha", doc_file)),
+        "Help":                 lambda: in_background(help_open),
         "Exit":                 exit_menu,
     }, prompt="System:")
 

@@ -45,7 +45,6 @@ PKGS=(
   flameshot
   nsxiv
   helix
-  leaf-markdown-viewer-bin
   helium-browser-bin
   picom
   ttf-jetbrains-mono-nerd

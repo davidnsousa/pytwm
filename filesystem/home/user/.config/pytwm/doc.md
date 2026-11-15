@@ -7,7 +7,7 @@ pytwm is a tiling window manager for X11, written in Python, with a program laun
 | `~/.config/pytwm/pref.py` | your settings |
 | `~/.config/pytwm/parts.py` | the status bar, menus, layouts and watchers |
 | `~/.config/pytwm/pytwm.py` | the window manager |
-| `~/.config/pytwm/doc.md` | this document (system menu → Help) |
+| `~/.config/pytwm/doc.md` | this document; system menu → Help shows it in the browser, styled by `doc.css` |
 | `~/.config/pytwm/monitors.sh` | monitor layout: resolution, position, on / off (system menu → Display) |
 | `~/.config/pytwm/requirements.txt` | Python packages, installed in `~/.local/share/pytwm/venv` |
 
