@@ -154,7 +154,7 @@ Notifications show in the middle of the bar, one at a time. `(+2)` means two mor
 notification_timeout = 10    # seconds
 ```
 
-Clicking a notification dismisses it and runs its default action, e.g. opens the browser tab it came from. `notify_next` only dismisses it.
+Clicking a notification runs its default action, e.g. opens the browser tab it came from; it stays on the bar. `notify_next` dismisses it.
 
 `toggle_notifications` (Super+Shift+N) pauses them: they wait until turned back on. Their sounds are not: the apps play those themselves.
 

@@ -3476,10 +3476,9 @@ def notify_draw(n, x, w):
 
 def notify_click(n):
     """A click on the notification: runs its default action, if it has one (e.g. a
-    browser opens the chat it came from), and takes it away."""
+    browser opens the chat it came from). It stays: notify_next takes it away."""
     if "default" in n.get("actions", ()):
         notify_signal("ActionInvoked", "us", (n["id"], "default"))
-    notify_close(n, REASON_DISMISSED)
 
 
 def notify_next(arg=None):
