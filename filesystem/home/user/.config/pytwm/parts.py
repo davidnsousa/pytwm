@@ -334,8 +334,7 @@ HOME = os.path.expanduser("~")
 doc_file = os.path.join(os.path.dirname(pytwm_file), "doc.md")
 
 config_files = [
-    prefs_file, parts_file,
-    HOME + "/.xinitrc", HOME + "/.bashrc",
+    prefs_file, HOME + "/.bashrc",
     HOME + "/.config/helix/config.toml",
     HOME + "/.config/alacritty/alacritty.toml",
 ]

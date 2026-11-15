@@ -41,7 +41,7 @@ Keys are set in `keys()` in `pref.py` and `window_keys()` in `parts.py`, so this
 
 pytwm's functions can be used in `pref.py` without an import. If a setting has the same name as one of them, the bar tells you to rename it.
 
-System menu → Configuration files opens `pref.py`, `parts.py` and other config files.
+System menu → Configuration files opens `pref.py`, `~/.bashrc` and the helix and alacritty configs. `setup.sh` keeps your helix and alacritty configs; it only copies them when they are missing.
 
 ## Appearance
 

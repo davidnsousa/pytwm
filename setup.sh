@@ -117,7 +117,8 @@ fi
 # PYTWM: its files and Python packages
 # Everything is copied over your files, except pref.py (your settings): if yours
 # differs from the repository's, you can see the differences and choose which to keep,
-# or use another file (a backup, say).
+# or use another file (a backup, say). The editor and terminal configs are copied
+# only when you don't have them yet.
 
 if want pytwm; then
     pref=$HOME/.config/pytwm/pref.py
@@ -153,8 +154,16 @@ if want pytwm; then
     fi
 
     [ -n "$keep" ] && cp "$keep" /tmp/pytwm-pref.py
+    own_configs=(.config/helix/config.toml .config/alacritty/alacritty.toml)
+    for f in "${own_configs[@]}"; do
+        [ -e "$HOME/$f" ] && cp "$HOME/$f" "/tmp/pytwm-own-${f//\//_}"
+    done
     cp -r filesystem/home/user/. "$HOME"
     [ -n "$keep" ] && mv /tmp/pytwm-pref.py "$pref"
+    for f in "${own_configs[@]}"; do
+        saved="/tmp/pytwm-own-${f//\//_}"
+        [ -e "$saved" ] && mv "$saved" "$HOME/$f"
+    done
     rm -rf "$HOME/.config/pytwm/__pycache__"
     chmod +x "$HOME"/.config/pytwm/*.sh       # in case the copy lost it (USB stick, sync)
 
