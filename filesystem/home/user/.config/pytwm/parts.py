@@ -118,10 +118,6 @@ def buttons():   # a function, so it sees terminal and the rest of pref.py
         "window: super+button1":  movemouse,                 # drag to move
         "window: super+button2":  togglefloating,
         "window: super+button3":  resizemouse,               # drag to resize
-        "tags: button1":          view,
-        "tags: button3":          toggleview,
-        "tags: super+button1":    tag,
-        "tags: super+button3":    toggletag,
     }
 
 
