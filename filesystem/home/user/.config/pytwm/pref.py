@@ -88,6 +88,7 @@ def keys():   # a function, so it uses the menus as they are after this file
         "super+x":               launcher,               # the program launcher
         "super+s":               system_menu,
         "super+n":               notify_next,            # next notification
+        "super+shift+n":         toggle_notifications,   # pause / resume notifications
         "super+shift+l":         lock,
         "super+c":               random_accent,          # a random accent color
 

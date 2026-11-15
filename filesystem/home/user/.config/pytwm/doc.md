@@ -156,7 +156,7 @@ notification_timeout = 10    # seconds
 
 Clicking a notification dismisses it and runs its default action, e.g. opens the browser tab it came from. `notify_next` only dismisses it.
 
-"Toggle notifications", in the system menu, pauses them: they wait until turned back on. Their sounds are not: the apps play those themselves.
+`toggle_notifications` (Super+Shift+N) pauses them: they wait until turned back on. Their sounds are not: the apps play those themselves.
 
 ### Screen lock
 
@@ -216,6 +216,7 @@ Modifiers: `super`, `shift`, `ctrl`, `alt`. Key names are X key names; run `xev 
 | `mute`, `mic_mute` | mute / unmute sound or microphone |
 | `(brightness, +5)` | brightness up 5% (`-5`: down) |
 | `notify_next` | dismiss the notification |
+| `toggle_notifications` | pause / resume notifications |
 | `random_accent` | new random accent color, saved in `pref.py` |
 | `reload` | restart pytwm |
 | `quit` | quit pytwm and log out |

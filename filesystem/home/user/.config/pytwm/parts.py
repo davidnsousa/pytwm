@@ -342,7 +342,6 @@ config_files = [
 
 def system_menu(arg):
     choose({
-        "Toggle notifications": toggle_notifications,
         "Network":              network_menu,
         "Sound":                lambda: launch(sound_settings),
         "Display":              lambda: launch(display_settings),
