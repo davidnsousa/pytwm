@@ -294,7 +294,7 @@ A rule matches when the class, title or instance contains the text (case-sensiti
 | `nmaster` | number of windows in the master area |
 | `resizehints` | `True`: tiled windows keep the sizes they ask for |
 | `lockfullscreen` | `True`: focus stays on a fullscreen window |
-| `layouts()` | the layouts as `(symbol, function)`; the first is the default |
+| `layouts()` | the layouts as `(symbol, function)`; the first is the default. The symbols are icons from the Nerd Font (text like `"[]="` works too); in monocle the bar adds the number of windows |
 
 Layout functions: `tile`, `monocle` (one window at a time) and `None` (floating). Each workspace keeps its own layout.
 

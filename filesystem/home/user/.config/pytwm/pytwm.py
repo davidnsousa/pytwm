@@ -1261,8 +1261,9 @@ def maprequest(e):
 
 def monocle(m):
     n = sum(1 for c in m.clients if ISVISIBLE(c))
-    if n > 0:  # override layout symbol
-        m.ltsymbol = "[%d]" % n
+    if n > 0:  # override layout symbol: how many windows there are
+        sym = m.lt[m.sellt].symbol
+        m.ltsymbol = "%s %d" % (sym, n) if any(is_icon(ord(ch)) for ch in sym) else "[%d]" % n
     for c in tiled(m):
         resize(c, m.wx, m.wy, m.ww - 2 * c.bw, m.wh - 2 * c.bw, False)
 
@@ -5002,6 +5003,8 @@ def describe_binding(value, place=None):
         if isinstance(arg, int) and 0 <= arg < len(lts):
             sym, fn = lts[arg]
             kind = "floating" if fn is None else getattr(fn, "__name__", "?").replace("tile", "tiled")
+            if any(is_icon(ord(ch)) for ch in sym):     # not every font has it (Help, terminal)
+                return "Layout", "Layout: %s" % kind
             return "Layout", "Layout: %s %s" % (kind, sym)
         return "Layout", "Layout %r" % arg
     if name.endswith("(not set)"):                  # a not_set_notify placeholder

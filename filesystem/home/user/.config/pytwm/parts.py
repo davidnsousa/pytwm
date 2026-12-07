@@ -514,10 +514,10 @@ def search_menu():
 def layouts():
     """Index 0 is the default. A layout of None means floating."""
     return [
-        # symbol  arrange function
-        ("[]=",   tile),
-        ("><>",   None),
-        ("[M]",   monocle),
+        # symbol on the bar (Nerd Font icons; text like "[]=" works too), arrange function
+        ("\U000f056e",   tile),       # view-dashboard: the master area and the stack
+        ("\U000f05b2",   None),       # window-restore: windows over each other (floating)
+        ("\U000f05af",   monocle),    # window-maximize: one window; the bar adds how many
     ]
 
 
