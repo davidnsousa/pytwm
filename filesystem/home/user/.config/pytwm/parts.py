@@ -137,21 +137,33 @@ status_interval = 1           # seconds
 # Icons from the Nerd Font in fonts; https://www.nerdfonts.com/cheat-sheet has more.
 icons = {
     "sound": "\uf028",          # volume
+    "sound_off": "\U000f075f",  # muted
     "cpu": "\uf4bc",            # chip
     "ram": "\U000f0479",        # memory card
     "battery": "\U000f0079",
     "charging": "\U000f0084",   # battery with a plug
-    "bluetooth": "\uf293",
+    "bluetooth": "\uf294",
+    "bluetooth_connected": "\U000f00b1",
+    "bluetooth_off": "\U000f00b2",
     "ethernet": "\U000f0200",
+    "ethernet_off": "\U000f0319",   # cables with an x: no connection at all
+    "network_off": "\U000f001d",    # airplane: networking turned off
     "wifi": "\uf1eb",
+    "wifi_alert": "\U000f16b5",     # on, but not connected
+    "wifi_off": "\U000f05aa",       # turned off
     "vpn": "\U000f0498",        # shield
+    "vpn_off": "\U000f099e",
     "uptime": "\uf017",         # clock
     "date": "\U000f00ed",       # calendar
     "notifications": "\uf0f3",  # bell
+    "notifications_off": "\uf1f6",  # paused
     "updates": "\U000f03d5",    # package with an arrow up
     "pytwm_updates": "\U000f0450",  # refresh
 }
-off_color = "#ff5555"         # a part that is off: muted, disconnected, paused
+# A part is drawn in the text color when on, in colors()'s "dim" when you turned
+# it off (Wi-Fi off, muted, paused), and in alert_color when it needs you (no
+# connection, battery low).
+alert_color = "#ff5555"
 
 def status():
     parts = [system_updates_status(), pytwm_updates_status(), notifications_status(), sound_status(), cpu_status(), ram_status()]
@@ -171,17 +183,27 @@ def plain(cmd, timeout=5):
     return output(["env", "LC_ALL=C.UTF-8", *cmd], timeout)
 
 
-def part(icon, text="", on=True):
-    """A part of the status: the icon named icon in icons, then text; all of it
-    in off_color when it is not on."""
+def part(icon, text="", state="on", on=True):
+    """A part of the status: the icon named icon in icons, then text. state:
+    "on", "off" (turned off by you: dim) or "alert" (needs you: alert_color).
+    on=False is the older way to say "off"."""
     s = icons[icon] + (" " + text if text else "")
-    return s if on else colored(s, off_color)
+    if isinstance(state, bool):            # part(icon, text, False), as before
+        state, on = "on", state
+    if state == "on" and not on:
+        state = "off"
+    if state == "off":
+        dim = colors.get("dim", (mix_color(colors["norm"][0], colors["norm"][1], 0.45),))[0]
+        return colored(s, dim)
+    if state == "alert":
+        return colored(s, alert_color)
+    return s
 
 
 _sound = {"text": None, "watching": False}
 
 def sound_status():
-    """The volume ("30%"), or the icon in off_color when muted. pactl is asked
+    """The volume ("30%"), or the muted icon, dim. pactl is asked
     only after sound_changed() reports a change (volume keys, pulsemixer,
     headphones), not every second."""
     if not _sound["watching"]:
@@ -189,7 +211,7 @@ def sound_status():
         in_background(watch, ["pactl", "subscribe"], sound_changed)
     if _sound["text"] is None:
         if plain("pactl get-sink-mute @DEFAULT_SINK@").split()[1:2] == ["yes"]:
-            _sound["text"] = part("sound", on=False)
+            _sound["text"] = part("sound_off", state="off")
         else:
             levels = [w for w in plain("pactl get-sink-volume @DEFAULT_SINK@").split() if w.endswith("%")]
             _sound["text"] = part("sound", levels[0] if levels else "")
@@ -225,10 +247,13 @@ def ram_status():
 
 
 def battery_status():
-    """The battery's charge, with a plug icon while it charges."""
+    """The battery's charge, with a plug icon while it charges; in alert_color
+    at or below battery_low, unplugged."""
     bat = battery()
     charging = battery_read(bat, "status") == "Charging"
-    return part("charging" if charging else "battery", battery_read(bat, "capacity") + "%")
+    capacity = battery_read(bat, "capacity")
+    low = not charging and capacity.isdigit() and int(capacity) <= battery_low
+    return part("charging" if charging else "battery", capacity + "%", "alert" if low else "on")
 
 
 def has_bluetooth():
@@ -241,12 +266,13 @@ def bluetooth_on():
 
 
 def bluetooth_status():
-    """The connected device's name; in off_color when Bluetooth is off."""
+    """The connected device's name; the plain icon when nothing is connected,
+    and the crossed one, dim, when Bluetooth is off."""
     if not bluetooth_on():
-        return part("bluetooth", on=False)
+        return part("bluetooth_off", state="off")
     names = [l.split(" ", 2)[2] for l in plain("bluetoothctl devices Connected").splitlines()
              if l.startswith("Device ") and l.count(" ") >= 2]
-    return part("bluetooth", names[0] if names else "")
+    return part("bluetooth_connected", names[0]) if names else part("bluetooth")
 
 
 def ip_address(dev):
@@ -267,7 +293,10 @@ def nmcli_rows(fields, *args, timeout=5):
 
 
 def network_status():
-    """The cable or Wi-Fi icon, with details when connected; in off_color when not."""
+    """The cable or Wi-Fi icon, with details when connected. When not: an
+    airplane, dim, with networking off; Wi-Fi crossed, dim, with Wi-Fi off;
+    Wi-Fi with "!" in alert_color when it is on but not connected; cables with
+    an x in alert_color without Wi-Fi."""
     active = nmcli_rows("TYPE,DEVICE", "connection", "show", "--active")
     eth = [dev for kind, dev in active if kind == "802-3-ethernet"]
     if eth:
@@ -279,7 +308,13 @@ def network_status():
                 if r[0] == "*"]
         signal, ssid = used[0][1:3] if used else ("", "")
         return part("wifi", "%s%% %s %s" % (signal, ssid, ip_address(wifi[0])))
-    return part("wifi" if wifi_device() else "ethernet", on=False)
+    if plain("nmcli networking").strip() == "disabled":
+        return part("network_off", state="off")
+    if wifi_device():
+        if plain("nmcli radio wifi").strip() == "disabled":
+            return part("wifi_off", state="off")
+        return part("wifi_alert", state="alert")
+    return part("ethernet_off", state="alert")
 
 
 def vpn_names():
@@ -295,10 +330,10 @@ def vpn_active():
 
 def vpn_status():
     """The VPN's name without a leading "...VPN" word ("ProtonVPN PT#79" -> "PT#79");
-    in off_color when there is none."""
+    the crossed shield, dim, when there is none."""
     names = vpn_names()
     if not names:
-        return part("vpn", on=False)
+        return part("vpn_off", state="off")
     words = names[0].split()
     if len(words) > 1 and "vpn" in words[0].lower():
         words = words[1:]
@@ -324,7 +359,9 @@ def pytwm_updates_status():
 
 
 def notifications_status():
-    return part("notifications", on=not notifications_paused())
+    if notifications_paused():
+        return part("notifications_off", state="off")
+    return part("notifications")
 
 
 # ============================================================================
