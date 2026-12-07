@@ -38,3 +38,11 @@ tr + tr td { border-top: 1px solid var(--border); }
 tbody tr:nth-child(even) { background: var(--surface); }
 li { margin: .2rem 0; }
 li::marker { color: var(--link); }
+kbd {
+  font-family: var(--mono), monospace; font-size: .85em; color: var(--text-active);
+  background: var(--surface); border: 1px solid var(--border); border-bottom-width: 2px;
+  border-radius: 4px; padding: .05em .4em; white-space: nowrap;
+}
+table.keys td:first-child { width: 1%; white-space: nowrap; }
+table.keys td + td { overflow-wrap: anywhere; }
+table.keys td:first-child span { color: var(--link); padding: 0 .25em; }

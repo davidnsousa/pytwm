@@ -3307,7 +3307,7 @@ def not_set_notify(what):
     def placeholder(arg=None):
         where = prefs_file.replace(os.path.expanduser("~"), "~", 1)
         notify("%s not set: edit %s" % (what, where))
-    placeholder.__name__ = "%s (not set)" % what     # as the Shortcuts list shows it
+    placeholder.__name__ = "%s (not set)" % what     # as the list of keys shows it
     return placeholder
 
 
@@ -4954,6 +4954,57 @@ def describe_binding(value, place=None):
     return "Programs and menus", text + ("" if arg is None else " %s" % arg)
 
 
+def key_rows():
+    """The keys and buttons of pref.py and parts.py, as
+    {section: [(modifier names, key, what it does)]} in the order of KEY_SECTIONS."""
+    def split(text, key_label=None):
+        *mods, key = [p.strip() for p in text.split("+")]
+        names = [{"super": "Super", "shift": "Shift", "ctrl": "Ctrl", "control": "Ctrl",
+                  "alt": "Alt"}.get(m.lower(), m) for m in mods]
+        if key_label is None:
+            key_label = KEY_NAMES.get(key, key.upper() if len(key) == 1 else key)
+        return names, key_label
+
+    rows = {s: [] for s in KEY_SECTIONS}
+    for text, value in key_table().items():
+        section, what = describe_binding(value)
+        rows[section].append(split(text) + (what,))
+    if prefns.get("tag_keys"):
+        n = min(len(tags), 9)
+        label = "1-%d" % n if n > 1 else "1"
+        mod = prefns["tag_keys"]
+        for extra, what in (("", "Show tag n"), ("+ctrl", "Show / hide tag n too"),
+                            ("+shift", "Move the window to tag n"),
+                            ("+ctrl+shift", "Add / remove the window on tag n")):
+            rows["Tags"].append(split(mod + extra + "+n", label) + (what,))
+    btable = prefns["buttons"]
+    btable = btable() if callable(btable) else btable
+    for text, value in btable.items():
+        place, _, rest = text.partition(":")
+        *mods, button = [p.strip() for p in rest.split("+")]
+        num = int(button[6:]) if button[6:].isdigit() else 0
+        label = "%s %s" % (BUTTON_NAMES.get(num, button).capitalize(), CLICK_PLACES.get(place.strip(), place))
+        _, what = describe_binding(value, place.strip())
+        rows["Mouse"].append(split("+".join(mods + ["x"]), label) + (what,))
+    return rows
+
+
+def keys_html():
+    """The keys and buttons as HTML, a table for each section, for the Help page."""
+    import html
+    out = []
+    for section, rows in key_rows().items():
+        if not rows:
+            continue
+        out.append("<h3>%s</h3>" % html.escape(section))
+        out.append('<div class="wrap"><table class="keys"><tbody>')
+        for names, key, what in rows:
+            keys_ = "<span>+</span>".join("<kbd>%s</kbd>" % html.escape(p) for p in names + [key])
+            out.append("<tr><td>%s</td><td>%s</td></tr>" % (keys_, html.escape(what)))
+        out.append("</tbody></table></div>")
+    return "\n".join(out)
+
+
 def keys_text(color, hint=None):
     """The keys of pref.py, as text for a terminal (with ANSI colors if color), with
     the line hint under the title."""
@@ -4967,38 +5018,13 @@ def keys_text(color, hint=None):
         modc = {}
     c = lambda color_, text: color_ + text + (RESET if color_ else "")
 
-    def combo_text(text, key_label=None):
-        *mods, key = [p.strip() for p in text.split("+")]
-        names = [{"super": "Super", "shift": "Shift", "ctrl": "Ctrl", "control": "Ctrl",
-                  "alt": "Alt"}.get(m.lower(), m) for m in mods]
-        if key_label is None:
-            key_label = KEY_NAMES.get(key, key.upper() if len(key) == 1 else key)
+    def combo_text(names, key_label):
         parts = [c(modc.get(n, ""), n) for n in names] + [c(keyc, key_label)]
         visible = " + ".join(names + [key_label])
         return c(plus, " + ").join(parts), len(visible)
 
-    rows = {s: [] for s in KEY_SECTIONS}
-    table = key_table()
-    for text, value in table.items():
-        section, what = describe_binding(value)
-        rows[section].append(combo_text(text) + (what,))
-    if prefns.get("tag_keys"):
-        n = min(len(tags), 9)
-        label = "1-%d" % n if n > 1 else "1"
-        mod = prefns["tag_keys"]
-        for extra, what in (("", "Show tag n"), ("+ctrl", "Show / hide tag n too"),
-                            ("+shift", "Move the window to tag n"),
-                            ("+ctrl+shift", "Add / remove the window on tag n")):
-            rows["Tags"].append(combo_text(mod + extra + "+n", label) + (what,))
-    btable = prefns["buttons"]
-    btable = btable() if callable(btable) else btable
-    for text, value in btable.items():
-        place, _, rest = text.partition(":")
-        *mods, button = [p.strip() for p in rest.split("+")]
-        num = int(button[6:]) if button[6:].isdigit() else 0
-        label = "%s %s" % (BUTTON_NAMES.get(num, button).capitalize(), CLICK_PLACES.get(place.strip(), place))
-        _, what = describe_binding(value, place.strip())
-        rows["Mouse"].append(combo_text("+".join(mods + ["x"]), label) + (what,))
+    rows = {s: [combo_text(names, key) + (what,) for names, key, what in r]
+            for s, r in key_rows().items()}
 
     width = max(48, min(shutil.get_terminal_size((88, 24)).columns, 100))
     col = max([w for r in rows.values() for _, w, _ in r] + [0]) + 3

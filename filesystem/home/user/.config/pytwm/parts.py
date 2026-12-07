@@ -336,14 +336,16 @@ doc_page = HOME + "/.cache/pytwm/doc.html"
 def help_open():
     """Opens doc.md in the browser, as a web page styled by doc.css in pytwm's
     colors and fonts. The page is made again when doc.md, doc.css or pref.py
-    has changed since."""
-    sources = (doc_file, doc_css, prefs_file)
+    has changed since. Your keys, as they are set now, go where doc.md says
+    <!-- keys -->."""
+    sources = (doc_file, doc_css, prefs_file, parts_file)
     try:
         if not os.path.exists(doc_page) or os.path.getmtime(doc_page) < max(map(os.path.getmtime, sources)):
             import markdown
             with open(doc_file, encoding="utf-8") as f:
                 body = markdown.markdown(f.read(), extensions=["tables", "fenced_code", "toc"])
             body = body.replace("<table>", '<div class="wrap"><table>').replace("</table>", "</table></div>")
+            body = body.replace("<!-- keys -->", keys_html())
             with open(doc_css, encoding="utf-8") as f:
                 css = f.read()
             ui_font = gtk.get("font", "sans-serif").rsplit(" ", 1)[0]   # "DejaVu Sans 10": the family
@@ -378,7 +380,6 @@ def system_menu(arg):
         "Search files":         search_menu,
         "Printers & scanners":  printers_menu if shutil.which("lpstat") else None,   # CUPS installed
         "Configuration files":  lambda: launch(term(*editor, *config_files)),
-        "Shortcuts":            keys_menu,                # the keys and buttons set now
         "Help":                 lambda: in_background(help_open),
         "Exit":                 exit_menu,
     }, prompt="System:")
@@ -487,11 +488,6 @@ def open_cups():
         browser()
     else:
         launch([*browser, url])
-
-
-def keys_menu():
-    """Your keys, in a terminal (pytwm.py keys): scroll, / to search, q to close."""
-    launch(term(sys.executable, pytwm_file, "keys", "--pager"))
 
 
 def search_menu():

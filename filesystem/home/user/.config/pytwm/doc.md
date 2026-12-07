@@ -13,10 +13,11 @@ pytwm is a tiling window manager for X11, written in Python, with a program laun
 
 Saving `pref.py`, `parts.py` or `pytwm.py` restarts pytwm in place. Windows stay where they are.
 
-Keys are set in `keys()` in `pref.py` and `window_keys()` in `parts.py`, so this document names functions, not keys. System menu → Shortcuts lists your current keys (the system menu is Super+s by default).
+Keys are set in `keys()` in `pref.py` and `window_keys()` in `parts.py`, so this document names functions, not keys. [Your keys](#your-keys) lists them as they are set now. Holding Super shows them too.
 
 ## Contents
 
+- [Your keys](#your-keys)
 - [Editing pref.py](#editing-prefpy)
 - [Appearance](#appearance)
 - [Programs](#programs)
@@ -32,6 +33,12 @@ Keys are set in `keys()` in `pref.py` and `window_keys()` in `parts.py`, so this
 - [Testing in a window](#testing-in-a-window)
 - [How it runs](#how-it-runs)
 - [Updating](#updating)
+
+## Your keys
+
+The keys and mouse buttons set now in `pref.py` and `parts.py`; the Help page makes this list again when you save them. Change them as [Keys](#keys) says.
+
+<!-- keys -->
 
 ## Editing pref.py
 
