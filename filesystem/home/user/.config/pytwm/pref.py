@@ -6,7 +6,7 @@ and edit it.
 
   ┌──────────────────────────────────────────────────────────────────────────┐
   │ Edit this file and SAVE it. The running pytwm restarts in place within   │
-  │ half a second: windows, tags and layouts are kept. If you make a         │
+  │ half a second: windows, workspaces and layouts are kept. If you make a   │
   │ mistake, pytwm keeps the previous version running and shows the error    │
   │ in the bar. Fix it and save again.                                       │
   └──────────────────────────────────────────────────────────────────────────┘
@@ -29,8 +29,8 @@ dpi = "auto"                  # size of text and GTK apps: "auto" from the monit
 background  = "#222222"       # bar and menu background
 border      = "#444444"       # border of unfocused windows
 text        = "#bbbbbb"       # bar and menu text
-text_active = "#eeeeee"       # text on the selected tag, focused title, selected menu item
-accent      = "#005577"       # selected tag, focused title and border, lock while typing
+text_active = "#eeeeee"       # text on the selected workspace, focused title, selected menu item
+accent      = "#005577"       # selected workspace, focused title and border, lock while typing
 
 # --- wallpaper ---------------------------------------------------------------------
 wallpaper = "#000000"         # a color, or a picture, e.g. "~/Pictures/mountains.jpg"
@@ -73,7 +73,7 @@ cloud_services   = [not_set_notify("Cloud services")]  # started at login, e.g. 
 # ============================================================================
 #  Keys
 #  "keys": what to do (a command, a function, or (function, value)).
-#  The keys for windows, layouts, tags and monitors are window_keys() in
+#  The keys for windows, layouts, workspaces and monitors are window_keys() in
 #  parts.py; a key here replaces one there, and None takes it away.
 # ============================================================================
 
@@ -104,16 +104,16 @@ def keys():   # a function, so it uses the menus as they are after this file
 
 
 # ============================================================================
-#  Tags and rules
-#  Tag names, and what to do with windows when they open.
+#  Workspaces and rules
+#  Workspace names, and what to do with windows when they open.
 # ============================================================================
 
-tags = ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
+workspaces = ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
 
-# "class", "title: ...", "instance: ...": {"tag": 9, "float": True, "monitor": 1}
+# "class", "title: ...", "instance: ...": {"workspace": 9, "float": True, "monitor": 1}
 rules = {
     "Example1":                   {"float": True},
-    "Example2":                   {"tag": 9},
+    "Example2":                   {"workspace": 9},
 }
 
 

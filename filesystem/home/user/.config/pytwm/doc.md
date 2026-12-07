@@ -22,7 +22,7 @@ Keys are set in `keys()` in `pref.py` and `window_keys()` in `parts.py`, so this
 - [Appearance](#appearance)
 - [Programs](#programs)
 - [Keys](#keys)
-- [Tags and rules](#tags-and-rules)
+- [Workspaces and rules](#workspaces-and-rules)
 - [Layouts](#layouts)
 - [Autostart](#autostart)
 - [Status](#status)
@@ -42,7 +42,7 @@ The keys and mouse buttons set now in `pref.py` and `parts.py`; the Help page ma
 
 ## Editing pref.py
 
-`pref.py` is plain Python. Its sections: Appearance, Programs, Keys, Tags and rules, Layouts, Autostart. The status bar, the menus, `layouts()`, the window keys, the mouse buttons and the settings that rarely change (`snap`, `resizehints`, `session_display`, `autoreload`, ...) are in `parts.py`. Every setting in this document can be set in `pref.py`, whichever file it is in now.
+`pref.py` is plain Python. Its sections: Appearance, Programs, Keys, Workspaces and rules, Layouts, Autostart. The status bar, the menus, `layouts()`, the window keys, the mouse buttons and the settings that rarely change (`snap`, `resizehints`, `session_display`, `autoreload`, ...) are in `parts.py`. Every setting in this document can be set in `pref.py`, whichever file it is in now.
 
 `parts.py` is loaded first, into the same namespace: `pref.py` can use everything in it and replace any of it by defining something with the same name. To change the status or the system menu, copy `status()` or `system_menu()` into `pref.py` and edit it there. `setup.sh` updates `parts.py`, so changes made in it directly are lost.
 
@@ -59,8 +59,8 @@ System menu → Configuration files opens `pref.py`, `~/.bashrc` and the helix a
 | `background` | bar and menu background |
 | `border` | border of unfocused windows |
 | `text` | bar and menu text |
-| `text_active` | text on the selected tag, focused title and selected menu item |
-| `accent` | selected tag, focused title and border, lock while typing |
+| `text_active` | text on the selected workspace, focused title and selected menu item |
+| `accent` | selected workspace, focused title and border, lock while typing |
 | `colors` | `"norm"`, `"sel"` and `"urgent"`, each `(text, background, border)`; made from the colors above, in `parts.py` |
 | `fonts` | e.g. `["monospace:size=9"]`; the first is the main font, the rest are fallbacks |
 | `dpi` | size of text and GTK apps: `"auto"` works it out from the monitors, `96` is normal, `192` doubles it, `None` leaves it to `~/.Xresources` |
@@ -81,7 +81,7 @@ With `dpi = "auto"`, each monitor that is on gets a scale of 1, 2 or 3 from its 
 | `showbar` | `False` hides the bar |
 | `topbar` | `False` puts the bar at the bottom |
 | `bar_title` | `True` shows the focused window's title in the middle of the bar |
-| `hide_vacant_tags` | `True` shows only tags with windows and the ones in view |
+| `hide_vacant_workspaces` | `True` shows only workspaces with windows and the ones in view |
 
 ### Wallpaper
 
@@ -209,7 +209,7 @@ def keys():
     }
 ```
 
-The keys for windows, layouts, tags and monitors are in `window_keys()` in `parts.py`. A key in `keys()` replaces one there, and `None` removes it: `"super+q": None`.
+The keys for windows, layouts, workspaces and monitors are in `window_keys()` in `parts.py`. A key in `keys()` replaces one there, and `None` removes it: `"super+q": None`.
 
 Modifiers: `super`, `shift`, `ctrl`, `alt`. Key names are X key names; run `xev -event keyboard` to see them.
 
@@ -240,18 +240,18 @@ Hold Super and, after `key_hints` seconds (0.4), a list of the Super keys shows 
 | `(setmfact, +0.01)` | wider master area (`-0.01`: narrower) |
 | `(setcfact, +0.05)` | taller window (`-0.05`: shorter, `0`: even) |
 | `(setlayout, n)` | layout `n` of `layouts()`; `setlayout` alone: previous layout |
-| `view` | previous tags |
-| `(view, tagmask(3))` | show tag 3 (`ALLTAGS`: all) |
-| `(tag, tagmask(3))` | move the window to tag 3 (`ALLTAGS`: all) |
-| `(toggleview, tagmask(3))` | show / hide tag 3 |
-| `(toggletag, tagmask(3))` | add / remove the window on tag 3 |
+| `show_workspace` | the workspaces shown before |
+| `(show_workspace, workspace_mask(3))` | show workspace 3 (`ALL_WORKSPACES`: all) |
+| `(move_to_workspace, workspace_mask(3))` | move the window to workspace 3 (`ALL_WORKSPACES`: all) |
+| `(toggle_workspace, workspace_mask(3))` | show / hide workspace 3 as well as the ones shown |
+| `(toggle_on_workspace, workspace_mask(3))` | add / remove the window on workspace 3 as well |
 | `(focusmon, +1)` | focus the next monitor (`-1`: previous) |
-| `(tagmon, +1)` | move the window to the next monitor (`-1`: previous) |
+| `(move_to_monitor, +1)` | move the window to the next monitor (`-1`: previous) |
 | `movemouse`, `resizemouse` | move / resize with the mouse |
 
-### Tag keys
+### Workspace keys
 
-`tag_keys = "super"` adds keys for tags 1 to 9: modifier+n shows tag n, +shift moves the window there, +ctrl toggles tag n in view, +ctrl+shift toggles the window on tag n.
+`workspace_keys = "super"` adds keys for workspaces 1 to 9: modifier+n shows workspace n, +shift moves the window there, +ctrl shows / hides workspace n as well, +ctrl+shift adds / removes the window on workspace n as well.
 
 ### Mouse buttons
 
@@ -261,24 +261,26 @@ Hold Super and, after `key_hints` seconds (0.4), a list of the Super keys shows 
 def buttons():
     return {
         "window: super+button1":  movemouse,
-        "tags: button1":          view,
+        "workspaces: button1":    show_workspace,
     }
 ```
 
-Places: `tags`, `layout`, `title`, `status`, `window`, `desktop`. Buttons: `button1` left, `button2` middle, `button3` right. On `tags`, a function without a value gets the clicked tag.
+Places: `workspaces`, `layout`, `title`, `status`, `window`, `desktop`. Buttons: `button1` left, `button2` middle, `button3` right. On `workspaces`, a function without a value gets the clicked workspace.
 
-## Tags and rules
+## Workspaces and rules
 
-`tags` is the list of tag names; the first 9 get keys.
+`workspaces` is the list of workspace names; the first 9 get keys.
+
+A workspace works a little differently than in most desktops: a window can be on several workspaces at once (`toggle_on_workspace`), and you can show several at once (`toggle_workspace`), so their windows are tiled together. An older `pref.py` that still says `tags`, `tag_keys`, `hide_vacant_tags`, `"tag"` in rules, or `view`, `tag`, `tagmask` and the other dwm names, keeps working.
 
 `rules` place windows when they open:
 
 ```python
 rules = {
     "Gimp":                       {"float": True},       # by class
-    "Firefox":                    {"tag": 9},
+    "Firefox":                    {"workspace": 9},
     "title: Picture-in-Picture":  {"float": True},       # by title
-    "instance: scratch":          {"tag": [1, 2], "monitor": 1},
+    "instance: scratch":          {"workspace": [1, 2], "monitor": 1},
 }
 ```
 
@@ -294,7 +296,7 @@ A rule matches when the class, title or instance contains the text (case-sensiti
 | `lockfullscreen` | `True`: focus stays on a fullscreen window |
 | `layouts()` | the layouts as `(symbol, function)`; the first is the default |
 
-Layout functions: `tile`, `monocle` (one window at a time) and `None` (floating). Each tag keeps its own layout.
+Layout functions: `tile`, `monocle` (one window at a time) and `None` (floating). Each workspace keeps its own layout.
 
 Tiled windows are told they are maximized, so apps that draw their own title bar and shadow (ONLYOFFICE, some GTK and Electron apps) fill their tile. Floating windows keep their own frame.
 
@@ -342,7 +344,7 @@ A command is a list (`["prog", "arg"]`) or a shell line (`"prog | prog"`).
 
 | Function | What it does |
 |---|---|
-| `launch(cmd, tag=None)` | start a command; with `tag`, its windows open on that tag, e.g. `launch(terminal, 2)` |
+| `launch(cmd, workspace=None)` | start a command; with `workspace`, its windows open on that workspace, e.g. `launch(terminal, 2)` |
 | `output(cmd, timeout=5)` | run a command and return its output (`""` after the timeout) |
 | `sh("cmd")` | a shell line as a command |
 | `term("prog")` | a command that runs `prog` in the terminal |
@@ -356,14 +358,14 @@ A command is a list (`["prog", "arg"]`) or a shell line (`"prog | prog"`).
 | `wait_for_vpn()` | wait until a VPN is active; notifies once after a minute |
 | `every(seconds, func)` | `func()`'s result, recomputed at most every `seconds` |
 | `update_status()` | update the status now |
-| `wm(func, value)` | call a window function from a menu, e.g. `wm(view, tagmask(3))` |
+| `wm(func, value)` | call a window function from a menu, e.g. `wm(show_workspace, workspace_mask(3))` |
 | `lock(None)` | lock the screen |
 | `pause_notifications(True)` | pause notifications (`False`: resume) |
 | `notifications_paused()` | `True` while paused |
-| `tagmask(1, 2)` | the tags with these numbers |
+| `workspace_mask(1, 2)` | the workspaces with these numbers |
 | `not_set_notify("name")` | a placeholder for a program not set |
 
-`launch(cmd, tag)` doesn't place windows of a program that hands them to a copy already running, e.g. a second browser window.
+`launch(cmd, workspace)` doesn't place windows of a program that hands them to a copy already running, e.g. a second browser window.
 
 ## What happens when you save
 

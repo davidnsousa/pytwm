@@ -869,7 +869,7 @@ def dirtomon(direction):
 
 def bartags(m):
     """The numbers (from 0) of the tags shown on m's bar: all of them, or with
-    hide_vacant_tags only the ones with windows and the ones being viewed."""
+    hide_vacant_workspaces only the ones with windows and the ones being viewed."""
     if not prefns.get("hide_vacant_tags"):
         return range(len(tags))
     occ = 0
@@ -1204,7 +1204,7 @@ def manage(w, wa, geom):
     else:
         c.mon = selmon
         applyrules(c)
-        mask = launched_tags(w) & TAGMASK      # launch(cmd, tag) wins over the rules
+        mask = launched_tags(w) & TAGMASK      # launch(cmd, workspace) wins over the rules
         if mask:
             c.tags = mask
 
@@ -1650,7 +1650,7 @@ def setup():
     # turn the configuration into the structures the code below uses
     global TAGMASK
     if len(tags) > 31:
-        raise ValueError("tags must fit into a 31 bit mask")
+        raise ValueError("there can be at most 31 workspaces")
     TAGMASK = (1 << len(tags)) - 1
     LAYOUTS = [Layout(s, f) for s, f in layouts()]
     KEYS = read_keys()
@@ -2146,7 +2146,7 @@ def updatewmhints(c):
 
 
 def view(arg):
-    """arg is a tag mask, or None to go back to the previous view."""
+    """show_workspace: arg is a workspace mask, or None to go back to the ones shown before."""
     ui = arg if arg is not None else 0
     if (ui & TAGMASK) == selmon.tagset[selmon.seltags]:
         return
@@ -2912,10 +2912,10 @@ def hints_list(layer):
         n = min(len(tags), 9)
         label = "1–%d" % n if n > 1 else "1"
         mod = combo(prefns["tag_keys"] + "+x")[0]
-        for extra, what in ((0, "Show tag n"), (X.ControlMask, "Show / hide tag n too"),
-                            (X.ShiftMask, "Move the window to tag n"),
-                            (X.ControlMask | X.ShiftMask, "Add / remove the window on tag n")):
-            combos.append((mod | extra, None, None, "Tags", what, label))
+        for extra, what in ((0, "Show workspace n"), (X.ControlMask, "Show / hide workspace n too"),
+                            (X.ShiftMask, "Move the window to workspace n"),
+                            (X.ControlMask | X.ShiftMask, "Add / remove the window on workspace n")):
+            combos.append((mod | extra, None, None, "Workspaces", what, label))
 
     entries, groups = [], {}
     for mask, key, fname, section, what, *label in combos:
@@ -3030,6 +3030,10 @@ PREF_NAMES = ["borderpx", "snap", "showbar", "topbar", "fonts", "colors", "tags"
               "menu_lines", "menu_topbar", "menu_prompt",
               "menu_case_insensitive", "menu_worddelimiters", "autoreload",
               "lock_colors", "lock_failonclear"]
+# settings named after workspaces now; pytwm still reads the old names, from
+# dwm, and uses them inside (an older pref.py sets those)
+RENAMED = {"workspaces": "tags", "workspace_keys": "tag_keys",
+           "hide_vacant_workspaces": "hide_vacant_tags"}
 prefns = {}           # pref.py's namespace
 pref_clashes = []     # names in pref.py that hide one of pytwm's functions
 PREFSOURCE = b""      # pref.py's code, kept for the fallback
@@ -3055,15 +3059,21 @@ def load_prefs():
     ns["__file__"] = prefs_file
     ns["__name__"] = "pref"
     ns["term"] = lambda *cmd: term(*cmd, ns=ns)    # this file's terminal, even while it loads
+    for old in RENAMED.values():           # from the last load: only pref.py may set them
+        ns.pop(old, None)
     if PARTSSOURCE:
         exec(compile(PARTSSOURCE, parts_file, "exec"), ns)
     exec(compile(PREFSOURCE, prefs_file, "exec"), ns)
+    for new, old in RENAMED.items():       # an older pref.py's name wins, else the new one
+        if old not in ns and new in ns:
+            ns[old] = ns[new]
     for n in ("colors", "lock_colors"):     # functions in parts.py, so they use pref.py's accent
         if callable(ns.get(n)):
             ns[n] = ns[n]()
     missing = [n for n in PREF_NAMES if n not in ns]
     if missing:
-        raise NameError("pref.py does not set: " + ", ".join(missing))
+        new_name = {old: new for new, old in RENAMED.items()}
+        raise NameError("pref.py does not set: " + ", ".join(new_name.get(n, n) for n in missing))
     for n in PREF_NAMES:
         globals()[n] = ns[n]
     # menus look like the bar unless pref.py gives them their own font or colors
@@ -3203,17 +3213,19 @@ launched = []         # (process id, tag mask, until) from launch(cmd, tag)
 launched_lock = threading.Lock()
 
 
-def launch(cmd, tag=None):
-    """Start a command (a list, or a shell line) in the background. tag: the tag
-    number, or a list of them, its windows open on, e.g. launch(terminal, 2). A
-    function (e.g. a not_set_notify placeholder) is called instead."""
+def launch(cmd, workspace=None, tag=None):
+    """Start a command (a list, or a shell line) in the background. workspace:
+    the workspace number, or a list of them, its windows open on, e.g.
+    launch(terminal, 2). A function (e.g. a not_set_notify placeholder) is
+    called instead. tag= is the old name of workspace=."""
     if callable(cmd):
         return cmd()
+    tag = workspace if workspace is not None else tag
     if tag is not None:
         numbers = list(tag) if isinstance(tag, (list, tuple)) else [tag]
         bad = [n for n in numbers if not isinstance(n, int) or not 1 <= n <= len(tags)]
         if bad:
-            raise ValueError("launch: there is no tag %r" % bad[0])
+            raise ValueError("launch: there is no workspace %r" % bad[0])
     pid = spawn(list(cmd) if isinstance(cmd, (list, tuple)) else sh(cmd))
     if pid and tag is not None:
         with launched_lock:
@@ -3229,7 +3241,7 @@ def parent_pid(pid):
 
 
 def launched_tags(w):
-    """The tags launch(cmd, tag) chose, if window w belongs to that command (its
+    """The workspaces launch(cmd, workspace) chose, if window w belongs to that command (its
     process or one started by it, by _NET_WM_PID), else 0."""
     now = time.monotonic()
     with launched_lock:
@@ -3323,11 +3335,23 @@ def sh(cmd):
 
 
 def tagmask(*numbers):
-    """The tags with these numbers, for view, tag and friends: tagmask(3), tagmask(1, 2)."""
+    """The workspaces with these numbers, for show_workspace, move_to_workspace and
+    the others: workspace_mask(3), workspace_mask(1, 2)."""
     mask = 0
     for n in numbers:
         mask |= 1 << (n - 1)
     return mask
+
+
+# The names pref.py and parts.py use. Inside, pytwm keeps dwm's names, where a
+# workspace is a "tag": a window can be on several, and several can be shown.
+show_workspace = view                    # (show_workspace, workspace_mask(3)); none: the ones before
+toggle_workspace = toggleview            # show / hide a workspace as well as the ones shown
+move_to_workspace = tag                  # move the window to a workspace
+toggle_on_workspace = toggletag          # add / remove the window on a workspace as well
+move_to_monitor = tagmon                 # move the window to the next (+1) / previous (-1) monitor
+workspace_mask = tagmask
+ALL_WORKSPACES = ALLTAGS
 
 
 def _luminance(rgb):
@@ -3535,7 +3559,7 @@ bright_presses = Presses(bright_change, "brightness")
 
 
 def wm(func, arg=None):
-    """Call a window manager function (view, tag, setlayout, ...) from a menu."""
+    """Call a window manager function (show_workspace, setlayout, ...) from a menu."""
     return call_main(func, arg)
 
 
@@ -4765,7 +4789,7 @@ handler = {
 
 MODIFIERS = {"super": X.Mod4Mask, "shift": X.ShiftMask, "ctrl": X.ControlMask,
              "control": X.ControlMask, "alt": X.Mod1Mask}
-CLICK_AREAS = {"tags": TAGBAR, "layout": LTSYMBOL, "title": WINTITLE, "status": STATUSTEXT,
+CLICK_AREAS = {"workspaces": TAGBAR, "tags": TAGBAR, "layout": LTSYMBOL, "title": WINTITLE, "status": STATUSTEXT,
                "window": CLIENTWIN, "desktop": ROOTWIN}
 
 
@@ -4803,7 +4827,7 @@ def key_table():
 
 
 def read_keys():
-    """keys and tag_keys from pref.py -> [(modifiers, keysym, function, argument)]"""
+    """keys and workspace_keys from pref.py -> [(modifiers, keysym, function, argument)]"""
     table = key_table()
     out = []
     for text, value in table.items():
@@ -4829,7 +4853,7 @@ def read_buttons():
         area, _, rest = text.partition(":")
         if area.strip() not in CLICK_AREAS:
             raise ValueError("unknown place %r in %r (use %s)"
-                             % (area.strip(), text, ", ".join(CLICK_AREAS)))
+                             % (area.strip(), text, ", ".join(a for a in CLICK_AREAS if a != "tags")))
         mask, name = combo(rest)
         if not name.startswith("button") or not name[6:].isdigit():
             raise ValueError("%r: the last part must be button1, button2, button3, ..." % text)
@@ -4838,7 +4862,7 @@ def read_buttons():
 
 
 def read_rules():
-    """rules from pref.py -> [(class, instance, title, tag mask, floating, monitor)]"""
+    """rules from pref.py -> [(class, instance, title, workspace mask, floating, monitor)]"""
     out = []
     for text, opts in rules.items():
         what, _, pattern = text.partition(":")
@@ -4846,16 +4870,16 @@ def read_rules():
             what, pattern = what.strip(), pattern.strip()
         else:
             what, pattern = "class", text.strip()
-        unknown = set(opts) - {"tag", "float", "monitor"}
+        unknown = set(opts) - {"workspace", "tag", "float", "monitor"}   # tag: the old name
         if unknown:
-            raise ValueError("rule %r: unknown option %s (use tag, float, monitor)"
+            raise ValueError("rule %r: unknown option %s (use workspace, float, monitor)"
                              % (text, ", ".join(sorted(unknown))))
-        tagnums = opts.get("tag", [])
+        tagnums = opts.get("workspace", opts.get("tag", []))
         tagnums = tagnums if isinstance(tagnums, (list, tuple)) else [tagnums]
         mask = 0
         for n in tagnums:
             if not 1 <= n <= len(tags):
-                raise ValueError("rule %r: there is no tag %r" % (text, n))
+                raise ValueError("rule %r: there is no workspace %r" % (text, n))
             mask |= 1 << (n - 1)
         out.append((pattern if what == "class" else None,
                     pattern if what == "instance" else None,
@@ -4877,7 +4901,7 @@ def keysym(name):
 # ============================================================================
 #  The keys, printed in a terminal: `pytwm.py keys [--watch] [--no-color]`
 #
-#  Reads keys(), tag_keys and buttons from pref.py the way the window manager
+#  Reads keys(), workspace_keys and buttons from pref.py the way the window manager
 #  does, so the list always matches what is set; --watch redraws it whenever
 #  pref.py or parts.py is saved. It needs no X display.
 # ============================================================================
@@ -4890,11 +4914,11 @@ KEY_NAMES = {"Return": "Enter", "space": "Space", "Escape": "Esc", "Print": "Prt
              "XF86MonBrightnessUp": "Bright+", "XF86MonBrightnessDown": "Bright-",
              "XF86Display": "Display"}
 BUTTON_NAMES = {1: "left click", 2: "middle click", 3: "right click", 4: "scroll up", 5: "scroll down"}
-CLICK_PLACES = {"tags": "on a tag", "layout": "on the layout symbol", "title": "on the title",
+CLICK_PLACES = {"workspaces": "on a workspace", "tags": "on a workspace", "layout": "on the layout symbol", "title": "on the title",
                 "status": "on the status", "window": "on a window", "desktop": "on the desktop"}
 PROGRAM_SETTINGS = ("terminal", "editor", "browser", "file_manager", "screenshot", "sound_settings",
                     "display_settings", "system_monitor", "package_manager")
-KEY_SECTIONS = ("Programs and menus", "Sound and screen", "Windows", "Layout", "Tags",
+KEY_SECTIONS = ("Programs and menus", "Sound and screen", "Windows", "Layout", "Workspaces",
                 "Monitors", "Session", "Mouse")
 
 def _tags_text(mask):
@@ -4929,6 +4953,7 @@ def describe_binding(value, place=None):
         return "Programs and menus", "Run: " + " ".join(cmd)
     name = getattr(func, "__name__", "?")
     tagtext = _tags_text(arg) if isinstance(arg, int) else ""
+    on_bar = place in ("workspaces", "tags")
     d = {
         "launcher": lambda: ("Programs and menus", "Program launcher"),
         "volume": lambda: ("Sound and screen", "Volume %s %d%%" % (_sign(arg, "up", "down"), abs(arg or 0))),
@@ -4949,15 +4974,16 @@ def describe_binding(value, place=None):
         "incnmaster": lambda: ("Layout", "%s windows in the master area" % _sign(arg, "More", "Fewer")),
         "setmfact": lambda: ("Layout", "%s master area" % _sign(arg, "Wider", "Narrower")),
         "togglebar": lambda: ("Layout", "Show / hide the bar"),
-        "view": lambda: ("Tags", "Show the clicked tag" if arg is None and place == "tags" else
-                 "Back to the tags shown before" if arg is None else
-                 "Show all tags" if tagtext is None else "Show tag " + tagtext),
-        "tag": lambda: ("Tags", "Move the window to the clicked tag" if arg is None else
-                "Put the window on all tags" if tagtext is None else "Move the window to tag " + tagtext),
-        "toggleview": lambda: ("Tags", "Show / hide the clicked tag too" if arg is None else
-                       "Show / hide tag %s too" % tagtext),
-        "toggletag": lambda: ("Tags", "Add / remove the window on the clicked tag" if arg is None else
-                      "Add / remove the window on tag %s" % tagtext),
+        "view": lambda: ("Workspaces", "Show the clicked workspace" if arg is None and on_bar else
+                 "Back to the workspaces shown before" if arg is None else
+                 "Show all workspaces" if tagtext is None else "Show workspace " + tagtext),
+        "tag": lambda: ("Workspaces", "Move the window to the clicked workspace" if arg is None else
+                "Put the window on all workspaces" if tagtext is None else
+                "Move the window to workspace " + tagtext),
+        "toggleview": lambda: ("Workspaces", "Show / hide the clicked workspace too" if arg is None else
+                       "Show / hide workspace %s too" % tagtext),
+        "toggletag": lambda: ("Workspaces", "Add / remove the window on the clicked workspace"
+                      if arg is None else "Add / remove the window on workspace %s" % tagtext),
         "focusmon": lambda: ("Monitors", "Focus the %s monitor" % _sign(arg, "next", "previous")),
         "tagmon": lambda: ("Monitors", "Move the window to the %s monitor" % _sign(arg, "next", "previous")),
         "lock": lambda: ("Session", "Lock the screen"),
@@ -5004,10 +5030,10 @@ def key_rows():
         n = min(len(tags), 9)
         label = "1-%d" % n if n > 1 else "1"
         mod = prefns["tag_keys"]
-        for extra, what in (("", "Show tag n"), ("+ctrl", "Show / hide tag n too"),
-                            ("+shift", "Move the window to tag n"),
-                            ("+ctrl+shift", "Add / remove the window on tag n")):
-            rows["Tags"].append(split(mod + extra + "+n", label) + (what,))
+        for extra, what in (("", "Show workspace n"), ("+ctrl", "Show / hide workspace n too"),
+                            ("+shift", "Move the window to workspace n"),
+                            ("+ctrl+shift", "Add / remove the window on workspace n")):
+            rows["Workspaces"].append(split(mod + extra + "+n", label) + (what,))
     btable = prefns["buttons"]
     btable = btable() if callable(btable) else btable
     for text, value in btable.items():
@@ -5062,7 +5088,7 @@ def keys_text(color, hint=None):
     rule = c(dim, "─" * width)
     where = prefs_file.replace(os.path.expanduser("~"), "~", 1)
     out = [c(head + BOLD, "  pytwm keys"), c(dim, "  from %s, as it is now" % where),
-           c(dim, "  change them in keys(), tag_keys and buttons in pref.py")]
+           c(dim, "  change them in keys(), workspace_keys and buttons in pref.py")]
     if hint:
         out.append(c(dim, "  " + hint))
     out.append(rule)

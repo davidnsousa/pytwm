@@ -38,7 +38,7 @@ gaps = 6                     # pixels between windows and around the screen edge
 showbar = True               # False means no bar
 topbar = True                # False means bottom bar
 bar_title = False            # True shows the focused window's title in the bar
-hide_vacant_tags = True      # show only tags with windows, and the one you're on
+hide_vacant_workspaces = True   # show only workspaces with windows, and the one you're on
 menu_lines = 0               # 0: one horizontal line; N: vertical list of N items
 menu_wide = False            # False: on the bar, where notifications show; True: across the screen
 key_hints = 0.4              # seconds Super is held before a list of its keys shows; None: never
@@ -61,8 +61,8 @@ monitors_sh = os.path.join(os.path.dirname(pytwm_file), "monitors.sh")
 def colors():
     return {
         #          fg           bg          border
-        "norm":   (text,        background, border),      # unselected tags, menu items, borders
-        "sel":    (text_active, accent,     accent),      # selected tag and item, focused window
+        "norm":   (text,        background, border),      # unselected workspaces, menu items, borders
+        "sel":    (text_active, accent,     accent),      # selected workspace and item, focused window
         "urgent": (text_active, "#990000",  "#990000"),   # critical notifications
     }
 
@@ -73,7 +73,7 @@ def lock_colors():
         "failed": "#CC3333",     # after a wrong password
     }
 
-# Keys for windows, layouts, tags and monitors; keys() in pref.py adds to these.
+# Keys for windows, layouts, workspaces and monitors; keys() in pref.py adds to these.
 def window_keys():
     return {
         # --- windows -------------------------------------------------------
@@ -99,20 +99,21 @@ def window_keys():
         "super+shift+m":         (setlayout, 2),         # monocle: one window at a time
         "super+b":               togglebar,              # show / hide the bar
 
-        # --- tags and monitors ---------------------------------------------
-        "super+Tab":             view,                   # back to the tags shown before
-        "super+0":               (view, ALLTAGS),        # show all tags
-        "super+shift+0":         (tag, ALLTAGS),         # put the window on all tags
+        # --- workspaces and monitors ---------------------------------------
+        "super+Tab":             show_workspace,         # back to the workspaces shown before
+        "super+0":               (show_workspace, ALL_WORKSPACES),     # show all workspaces
+        "super+shift+0":         (move_to_workspace, ALL_WORKSPACES),  # put the window on all
         "super+comma":           (focusmon, -1),         # focus the previous monitor
         "super+period":          (focusmon, +1),
-        "super+shift+comma":     (tagmon, -1),           # move the window to the previous monitor
-        "super+shift+period":    (tagmon, +1),
+        "super+shift+comma":     (move_to_monitor, -1),  # move the window to the previous monitor
+        "super+shift+period":    (move_to_monitor, +1),
     }
 
-# tag_keys+1..9 show tags, +shift moves the window, +ctrl / +ctrl+shift add a tag
-tag_keys = "super"
+# workspace_keys+1..9 show workspaces, +shift moves the window there,
+# +ctrl / +ctrl+shift show one as well / put the window on one as well
+workspace_keys = "super"
 
-# Mouse buttons: "place: keys+button" (places: tags, layout, title, status, window, desktop)
+# Mouse buttons: "place: keys+button" (places: workspaces, layout, title, status, window, desktop)
 def buttons():   # a function, so it sees terminal and the rest of pref.py
     return {
         "layout: button1":        setlayout,                 # back to the last layout
