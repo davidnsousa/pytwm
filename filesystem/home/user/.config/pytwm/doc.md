@@ -61,7 +61,7 @@ System menu → Configuration files opens `pref.py`, `~/.bashrc` and the helix a
 | `text` | bar and menu text |
 | `text_active` | text on the selected workspace, focused title and selected menu item |
 | `accent` | selected workspace, focused title and border, lock while typing |
-| `colors` | `"norm"`, `"sel"` and `"urgent"`, each `(text, background, border)`; made from the colors above, in `parts.py` |
+| `colors` | `"norm"`, `"sel"`, `"urgent"` and `"dim"` (empty workspaces, when all are shown), each `(text, background, border)`; made from the colors above, in `parts.py` |
 | `fonts` | e.g. `["monospace:size=9"]`; the first is the main font, the rest are fallbacks |
 | `dpi` | size of text and GTK apps: `"auto"` works it out from the monitors, `96` is normal, `192` doubles it, `None` leaves it to `~/.Xresources` |
 

@@ -64,6 +64,7 @@ def colors():
         "norm":   (text,        background, border),      # unselected workspaces, menu items, borders
         "sel":    (text_active, accent,     accent),      # selected workspace and item, focused window
         "urgent": (text_active, "#990000",  "#990000"),   # critical notifications
+        "dim":    (mix_color(text, background, 0.45), background, border),   # empty workspaces
     }
 
 def lock_colors():

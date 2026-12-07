@@ -912,12 +912,11 @@ def drawbar(m):
     for i in bartags(m):
         t = tags[i]
         w = TEXTW(t)
-        drw.setscheme(scheme["sel" if m.tagset[m.seltags] & 1 << i else "norm"])
+        # the shown workspaces in the accent, ones with windows in the text
+        # color, empty ones dimmer
+        drw.setscheme(scheme["sel" if m.tagset[m.seltags] & 1 << i else
+                             "norm" if occ & 1 << i else "dim"])
         drw.text(x, 0, w, bh, lrpad // 2, t, urg & 1 << i)
-        if occ & 1 << i:
-            drw.rect(x + boxs, boxs, boxw, boxw,
-                     m is selmon and selmon.sel and selmon.sel.tags & 1 << i,
-                     urg & 1 << i)
         x += w
     w = TEXTW(m.ltsymbol)
     drw.setscheme(scheme["norm"])
@@ -1702,6 +1701,8 @@ def setup():
         scheme[name] = drw.scm_create(cols)
     if "urgent" not in scheme:
         scheme["urgent"] = drw.scm_create(URGENT_COLORS)
+    if "dim" not in scheme:                  # a colors() of its own, from before "dim"
+        scheme["dim"] = scheme["norm"]
     # window borders fully opaque: on windows with an alpha channel (32-bit,
     # e.g. a terminal with a see-through background) the top byte of the
     # border color is its opacity, and 0 would make the border invisible
@@ -3370,6 +3371,13 @@ def _hex_rgb(color, default):
     import re
     color = color if isinstance(color, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", color) else default
     return tuple(int(color[i:i + 2], 16) / 255 for i in (1, 3, 5))
+
+
+def mix_color(a, b, part):
+    """The color part of the way from b to a: mix_color(text, background, 0.45)
+    is text faded 55% into the background. Colors are "#rrggbb"."""
+    ra, rb = _hex_rgb(a, "#bbbbbb"), _hex_rgb(b, "#222222")
+    return "#%02x%02x%02x" % tuple(round((x * part + y * (1 - part)) * 255) for x, y in zip(ra, rb))
 
 
 def random_accent(arg):
