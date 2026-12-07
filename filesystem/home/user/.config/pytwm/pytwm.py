@@ -968,6 +968,9 @@ def enternotify(e):
 
 def expose(e):
     if e.count == 0:
+        if hint_win and e.window.id == hint_win.id:
+            hint_paint()
+            return
         m = wintomon(e.window.id)
         if m:
             drawbar(m)
@@ -1143,6 +1146,7 @@ def grabkeys():
             if k_sym == syms[k - start][0]:
                 for mod in modifiers:
                     root.grab_key(k, k_mod | mod, True, X.GrabModeAsync, X.GrabModeAsync)
+    hints_grab()
 
 
 def incnmaster(arg):
@@ -1156,6 +1160,7 @@ key_released = {}   # keycode -> time of its last release
 def keypress(e):
     # a held key repeats as release + press at the same moment; functions
     # marked .repeat = False (toggles like mute) act only on the first press
+    hints_key(e, True)
     held = key_released.get(e.detail) == e.time
     keysym = dpy.keycode_to_keysym(e.detail, 0)
     for k_mod, k_sym, k_func, k_arg in KEYS:
@@ -1166,6 +1171,7 @@ def keypress(e):
 
 
 def keyrelease(e):
+    hints_key(e, False)
     key_released[e.detail] = e.time
 
 
@@ -1491,10 +1497,14 @@ def run():
                     showerror("pytwm error: %s" % sys.exc_info()[1])
         if not running:
             break
-        r, _, _ = select.select([fd, _wake_r], [], [], 0.05 if notify_flashing() else 0.5)
+        timeout = 0.05 if notify_flashing() else 0.5
+        if hints_wait() is not None:
+            timeout = min(timeout, hints_wait())
+        r, _, _ = select.select([fd, _wake_r], [], [], timeout)
         if _wake_r in r:
             os.read(_wake_r, 4096)
         runmainq()
+        hints_tick()
         notify_tick()
         if autoreload and time.monotonic() - lastcheck >= 0.5:
             lastcheck = time.monotonic()
@@ -2759,6 +2769,245 @@ def openmenu(items, onchoose, prompt=None, lines=None, nocase=None):
         dpy.ungrab_keyboard(X.CurrentTime)
         mwin.destroy()
         dpy.sync()
+
+
+# ============================================================================
+#  Key hints
+#
+#  Holding Super for key_hints seconds shows a list of the keys that go with
+#  it. Holding Shift, Ctrl or Alt too shows the keys with those as well, and
+#  "Shift …" at the bottom says that holding Shift shows more keys.
+#
+#  To see Super go down, pytwm grabs the Super keys themselves. While one is
+#  held, X then sends every key to pytwm, which is how it sees Shift and Ctrl
+#  added. The first other key ends that: it runs as before, the list closes
+#  and the keyboard goes back to the windows. A Super key that pytwm has no
+#  binding for never reaches the windows.
+# ============================================================================
+
+SUPER_SYMS = (XK.XK_Super_L, XK.XK_Super_R)
+MOD_SYMS = {XK.XK_Shift_L: X.ShiftMask, XK.XK_Shift_R: X.ShiftMask,
+            XK.XK_Control_L: X.ControlMask, XK.XK_Control_R: X.ControlMask,
+            XK.XK_Alt_L: X.Mod1Mask, XK.XK_Alt_R: X.Mod1Mask,
+            XK.XK_Meta_L: X.Mod1Mask, XK.XK_Meta_R: X.Mod1Mask,
+            XK.XK_Super_L: X.Mod4Mask, XK.XK_Super_R: X.Mod4Mask}
+HINT_MODS = ((X.Mod4Mask, "Super"), (X.ControlMask, "Ctrl"), (X.ShiftMask, "Shift"),
+             (X.Mod1Mask, "Alt"))
+HINT_KEYS = {"Left": "←", "Right": "→", "Up": "↑", "Down": "↓"}
+HINT_ORDER = ("Left", "Right", "Up", "Down", "comma", "period")
+# keys bound to one of these functions, with the same modifiers, show as one line
+HINT_GROUPS = {"focusdir": "Focus the window that way",
+               "swapdir": "Move the window that way (swap)",
+               "setmfact": "Narrower / wider master area",
+               "setcfact": "Taller / shorter window",
+               "focusmon": "Focus the previous / next monitor",
+               "tagmon": "Window to the previous / next monitor"}
+
+hint_mask = 0         # the modifiers held while Super is held; 0: not in a Super hold
+hint_due = None       # when the list shows (time.monotonic())
+hint_win = None       # the list's window, while it shows
+hint_paint = None     # draws the list again (after an Expose)
+hint_scm = {}         # colors -> the scheme for keys: accent on the background
+
+
+def hints_delay():
+    """key_hints from pref.py: seconds, or None for no key hints."""
+    d = prefns.get("key_hints", 0.4)
+    if isinstance(d, bool) or not isinstance(d, (int, float)) or d < 0:
+        return None
+    return d
+
+
+def hints_grab():
+    """Grabs the Super keys themselves, with any modifiers (see above)."""
+    if hints_delay() is None:
+        return
+    for sym in SUPER_SYMS:
+        for code, _ in dpy.keysym_to_keycodes(sym):
+            root.grab_key(code, X.AnyModifier, True, X.GrabModeAsync, X.GrabModeAsync)
+
+
+def hints_key(e, pressed):
+    """Every key pressed or released: starts, updates and ends the key hints."""
+    global hint_mask, hint_due
+    if hints_delay() is None:
+        return
+    sym = dpy.keycode_to_keysym(e.detail, 0)
+    bit = MOD_SYMS.get(sym)
+    if bit is None:
+        if pressed and hint_mask:          # a key to run: the hold is over for the list
+            hints_stop()
+            dpy.ungrab_keyboard(e.time)    # and the keyboard is the windows' again
+        return
+    if sym in SUPER_SYMS and pressed:
+        hint_due = time.monotonic() + hints_delay()
+    elif not hint_mask:
+        return
+    mask = CLEANMASK(e.state)              # e.state is from before this key
+    mask = mask | bit if pressed else mask & ~bit
+    if not mask & X.Mod4Mask:
+        hints_stop()
+        return
+    if mask != hint_mask:
+        hint_mask = mask
+        if hint_win:
+            hints_show()
+
+
+def hints_wait():
+    """Seconds until the list is due, or None."""
+    return None if hint_due is None else max(0.0, hint_due - time.monotonic())
+
+
+def hints_tick():
+    global hint_due
+    if hint_due is not None and time.monotonic() >= hint_due:
+        hint_due = None
+        if hint_mask and super_held():
+            hints_show()
+        else:
+            hints_stop()
+
+
+def super_held():
+    """Whether a Super key is down now (a release pytwm missed can't leave the list up)."""
+    keymap = dpy.query_keymap()
+    for sym in SUPER_SYMS:
+        for code, _ in dpy.keysym_to_keycodes(sym):
+            if keymap[code // 8] >> (code % 8) & 1:
+                return True
+    return False
+
+
+def hints_stop():
+    global hint_mask, hint_due
+    hint_mask, hint_due = 0, None
+    hints_hide()
+
+
+def hints_hide():
+    global hint_win, hint_paint
+    if hint_win:
+        hint_win.destroy()
+        dpy.flush()
+    hint_win = hint_paint = None
+
+
+def hint_label(key):
+    if key in HINT_KEYS:
+        return HINT_KEYS[key]
+    return KEY_NAMES.get(key, key.upper() if len(key) == 1 else key)
+
+
+def hints_list(layer):
+    """The keys with exactly the modifiers in layer, as [(key, what)] in the
+    order of KEY_SECTIONS, and the names of the modifiers that, held as well,
+    lead to more keys."""
+    combos = []        # (modifiers, key, function name, section, what)
+    for text, value in key_table().items():
+        mask, key = combo(text)
+        func = value[0] if isinstance(value, (list, tuple)) and value and callable(value[0]) else value
+        combos.append((mask, key, getattr(func, "__name__", None)) + describe_binding(value))
+    if prefns.get("tag_keys"):
+        n = min(len(tags), 9)
+        label = "1–%d" % n if n > 1 else "1"
+        mod = combo(prefns["tag_keys"] + "+x")[0]
+        for extra, what in ((0, "Show tag n"), (X.ControlMask, "Show / hide tag n too"),
+                            (X.ShiftMask, "Move the window to tag n"),
+                            (X.ControlMask | X.ShiftMask, "Add / remove the window on tag n")):
+            combos.append((mod | extra, None, None, "Tags", what, label))
+
+    entries, groups = [], {}
+    for mask, key, fname, section, what, *label in combos:
+        if mask != layer:
+            continue
+        label = label[0] if label else hint_label(key)
+        if len(what) > 40 and " (" in what:    # e.g. a long command after "Browser"
+            what = what.split(" (")[0]
+        if fname in HINT_GROUPS:
+            if fname in groups:
+                groups[fname][2].append((key, label))
+                continue
+            groups[fname] = [section, what, [(key, label)]]
+            entries.append((section, fname, None))
+        else:
+            entries.append((section, label, what))
+    out = []
+    for section, label, what in entries:
+        if what is None:                   # a group
+            _, first, keys_ = groups[label]
+            if len(keys_) == 1:
+                label, what = keys_[0][1], first
+            else:
+                order = lambda k: HINT_ORDER.index(k[0]) if k[0] in HINT_ORDER else len(HINT_ORDER)
+                label, what = " ".join(l for _, l in sorted(keys_, key=order)), HINT_GROUPS[label]
+        out.append((section, label, what))
+    out.sort(key=lambda r: KEY_SECTIONS.index(r[0]) if r[0] in KEY_SECTIONS else len(KEY_SECTIONS))
+    more = [name for bit, name in HINT_MODS
+            if not layer & bit and any(m & (layer | bit) == layer | bit for m, *_ in combos)]
+    return [(label, what) for _, label, what in out], more
+
+
+def hints_show():
+    """Shows the list for hint_mask, in the middle of the focused monitor."""
+    global hint_win, hint_paint
+    entries, more = hints_list(hint_mask)
+    if not entries and not more:
+        hints_hide()
+        return
+    m = selmon
+    pad = lrpad
+    title = " + ".join(name for bit, name in HINT_MODS if hint_mask & bit)
+    footer = "   ".join(name + " …" for name in more)
+    kw = max([drw.fontset_getwidth(k) for k, _ in entries] + [0])
+    dw = min(max([drw.fontset_getwidth(d) for _, d in entries] + [0]), m.mw // 4)
+    colw = kw + dw + 2 * pad
+    ncols = max(1, min(3, len(entries), (m.mw * 9 // 10 - pad) // max(colw, 1)))
+    rows = -(-len(entries) // ncols)
+    w = max(ncols * colw + pad, drw.fontset_getwidth(title) + 2 * pad,
+            drw.fontset_getwidth(footer) + 2 * pad)
+    w = min(w, m.mw - 2 * borderpx)
+    h = bh * (1 + rows + (1 if more else 0)) + pad // 2 * (2 if entries else 1)
+    h = min(h, m.mh - 2 * borderpx)
+    cols = (colors["sel"][1], colors["norm"][1], colors["sel"][1])
+    if cols not in hint_scm:
+        hint_scm[cols] = drw.scm_create(cols)
+    keyscm = hint_scm[cols]
+
+    def paint():
+        drw.setscheme(scheme["norm"])
+        drw.rect(0, 0, w, h, 1, 1)
+        drw.setscheme(scheme["sel"])
+        drw.text(0, 0, w, bh, pad // 2, title, 0)
+        y0 = bh + pad // 2
+        for i, (key, what) in enumerate(entries):
+            c, r = divmod(i, rows)
+            x, y = pad // 2 + c * colw, y0 + r * bh
+            drw.setscheme(keyscm)
+            drw.text(x, y, kw + pad, bh, pad // 2, key, 0)
+            drw.setscheme(scheme["norm"])
+            drw.text(x + kw + pad, y, dw + pad, bh, pad // 2, what, 0)
+        if more:
+            drw.setscheme(keyscm)
+            drw.text(0, y0 + rows * bh if entries else bh, w, bh, pad // 2, footer, 0)
+        drw.map(hint_win.id, 0, 0, w, h)
+
+    x = m.mx + (m.mw - w) // 2 - borderpx
+    y = m.my + (m.mh - h) // 2 - borderpx
+    if hint_win is None:
+        hint_win = root.create_window(x, y, w, h, borderpx, X.CopyFromParent, X.CopyFromParent,
+                                      X.CopyFromParent, override_redirect=1,
+                                      background_pixel=scheme["norm"][COL_BG].pixel,
+                                      border_pixel=scheme["sel"][COL_BORDER].pixel,
+                                      event_mask=X.ExposureMask)
+        hint_win.set_wm_class("pytwm-keys", "pytwm-keys")
+        hint_win.map()
+    else:
+        hint_win.configure(x=x, y=y, width=w, height=h)
+    hint_win.raise_window()
+    hint_paint = paint
+    dpy.sync()
+    paint()
 
 
 

@@ -206,6 +206,8 @@ The keys for windows, layouts, tags and monitors are in `window_keys()` in `part
 
 Modifiers: `super`, `shift`, `ctrl`, `alt`. Key names are X key names; run `xev -event keyboard` to see them.
 
+Hold Super and, after `key_hints` seconds (0.4), a list of the Super keys shows in the middle of the screen. Hold Shift, Ctrl or Alt as well to see the keys with those; "Shift …" at the bottom says holding Shift shows more. The list closes when you press a key or let go of Super. `key_hints = None` turns it off. While Super is held, every key goes to pytwm, so a Super key that pytwm has no binding for never reaches the windows.
+
 ### Functions for keys
 
 | Function | What it does |

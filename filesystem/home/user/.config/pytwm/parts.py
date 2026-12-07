@@ -41,6 +41,7 @@ bar_title = False            # True shows the focused window's title in the bar
 hide_vacant_tags = True      # show only tags with windows, and the one you're on
 menu_lines = 0               # 0: one horizontal line; N: vertical list of N items
 menu_wide = False            # False: on the bar, where notifications show; True: across the screen
+key_hints = 0.4              # seconds Super is held before a list of its keys shows; None: never
 
 # Compositor (picom): smooth drawing (vsync) and fades. None turns it off.
 compositor = {
