@@ -54,6 +54,9 @@ compositor = {
 # The browser set as the system's default, asked each time it starts.
 default_browser = ["sh", "-c", 'gtk-launch "$(xdg-settings get default-web-browser)" "$@"', "sh"]
 
+# pytwm's own monitor settings, next to this file; it runs in a terminal: term(monitors_sh)
+monitors_sh = os.path.join(os.path.dirname(pytwm_file), "monitors.sh")
+
 # Functions, so they take the colors set in pref.py.
 def colors():
     return {
