@@ -3330,10 +3330,28 @@ def tagmask(*numbers):
     return mask
 
 
+def _luminance(rgb):
+    """The relative luminance of (r, g, b) from 0 to 1, as WCAG counts it."""
+    lin = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in rgb]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def _contrast(a, b):
+    la, lb = sorted((_luminance(a), _luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def _hex_rgb(color, default):
+    import re
+    color = color if isinstance(color, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", color) else default
+    return tuple(int(color[i:i + 2], 16) / 255 for i in (1, 3, 5))
+
+
 def random_accent(arg):
-    """A new accent color with a random hue, as dark and saturated as the current
-    one so text on it stays readable. It's written into the accent line of
-    pref.py, so it stays, and the reload applies it everywhere."""
+    """A new accent color: any hue, saturation and lightness that keep
+    text_active on it readable (contrast 4.5) and stand out from the
+    background (1.8), and not close to the current hue. It's written into the
+    accent line of pref.py, so it stays, and the reload applies it everywhere."""
     import colorsys, random, re
     current = str(prefns.get("accent", ""))
     try:
@@ -3344,8 +3362,21 @@ def random_accent(arg):
     line = re.compile(r'^(accent\s*=\s*)"#[0-9a-fA-F]{6}"', re.M)
     if not re.fullmatch(r"#[0-9a-fA-F]{6}", current) or not line.search(src):
         return showerror('random_accent: pref.py needs a line like  accent = "#005577"')
-    h, l, s = colorsys.rgb_to_hls(*(int(current[i:i + 2], 16) / 255 for i in (1, 3, 5)))
-    rgb = colorsys.hls_to_rgb(random.random(), l, s)
+    hue = colorsys.rgb_to_hls(*_hex_rgb(current, "#005577"))[0]
+    on_it = _hex_rgb(prefns.get("text_active"), "#eeeeee")
+    behind = _hex_rgb(prefns.get("background"), "#222222")
+    # the hue first, so each is as likely (yellow passes only when dark, so
+    # picking all three at once would rarely give one), then a lightness and
+    # saturation that pass for it
+    found = False
+    while not found:
+        h = (hue + random.uniform(0.08, 0.92)) % 1          # a color that looks new
+        for _ in range(500):
+            rgb = colorsys.hls_to_rgb(h, random.uniform(0.15, 0.6), random.uniform(0.45, 1.0))
+            rgb = tuple(round(v * 255) / 255 for v in rgb)  # as it will be written
+            if _contrast(rgb, on_it) >= 4.5 and _contrast(rgb, behind) >= 1.8:
+                found = True
+                break
     new = "#%02x%02x%02x" % tuple(round(v * 255) for v in rgb)
     with open(prefs_file + ".tmp", "w") as f:            # not .new: setup.sh's copies
         f.write(line.sub(r'\g<1>"%s"' % new, src, count=1))
