@@ -63,9 +63,8 @@ if command -v dialog >/dev/null; then
     menu=yes
     printing=on      # ticked while some printing packages are missing
     pacman -Q "${PRINT_PKGS[@]}" >/dev/null 2>&1 && printing=off
-    steps=$(dialog --title "pytwm setup" --separate-output --checklist "Steps to run:" 15 76 6 \
-        packages "System update, yay and pytwm's packages"            on \
-        qfm      "qfm file manager"                                   on \
+    steps=$(dialog --title "pytwm setup" --separate-output --checklist "Steps to run:" 14 76 5 \
+        packages "System update, yay, pytwm's packages, qfm"          on \
         printing "Printing and scanning (CUPS, SANE)"                 $printing \
         pytwm    "pytwm files and its Python packages"                on \
         system   "User groups, touchpad, services, firewall, keyring" on \
@@ -74,13 +73,13 @@ if command -v dialog >/dev/null; then
     clear
 else
     menu=no
-    steps="packages qfm printing pytwm system defaults"
+    steps="packages printing pytwm system defaults"
 fi
 
 want() { grep -qx "$1" <<< "${steps// /$'\n'}"; }   # want STEP: STEP was chosen
 
 # PACKAGES: yay (built in a temporary folder, removed afterwards), a system
-# update and pytwm's packages
+# update, pytwm's packages and the qfm file manager (in /opt/qfm)
 
 if want packages; then
     sudo pacman -S --needed --noconfirm base-devel git
@@ -94,11 +93,6 @@ if want packages; then
     yay --noconfirm
     yay -S --needed --noconfirm "${PKGS[@]}"
     fc-cache -fv
-fi
-
-# FILE MANAGER: qfm, in /opt/qfm
-
-if want qfm; then
     build=$(mktemp -d)
     git clone --depth 1 https://github.com/davidnsousa/qfm.git "$build/qfm" && "$build/qfm/install.sh"
     rm -rf "$build"
