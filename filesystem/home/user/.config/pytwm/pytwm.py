@@ -3801,6 +3801,17 @@ def notify_next(arg=None):
         notify_close(n, REASON_DISMISSED)
 
 
+def notify_dismiss_all(arg=None):
+    """Takes every notification away, the waiting ones too."""
+    for n in list(notify_queue):
+        notify_close(n, REASON_DISMISSED)
+
+
+def notifications_waiting():
+    """How many notifications there are: the one on the bar and the ones waiting."""
+    return len(notify_queue)
+
+
 def notify_scheme(n):
     return scheme[("norm", "sel", "urgent")[n["urgency"]]]
 
@@ -4997,6 +5008,7 @@ def describe_binding(value, place=None):
         "tagmon": lambda: ("Monitors", "Move the window to the %s monitor" % _sign(arg, "next", "previous")),
         "lock": lambda: ("Session", "Lock the screen"),
         "notify_next": lambda: ("Session", "Dismiss the notification"),
+        "notify_dismiss_all": lambda: ("Session", "Dismiss all notifications"),
         "random_accent": lambda: ("Session", "New random accent color"),
         "reload": lambda: ("Session", "Restart pytwm"),
         "quit": lambda: ("Session", "Quit pytwm (log out)"),

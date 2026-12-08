@@ -418,6 +418,7 @@ def system_menu(arg):
         "Network":              network_menu,
         "Sound":                lambda: launch(sound_settings),
         "Display":              lambda: launch(display_settings),
+        "Notifications":        notifications_menu,
         "System monitor":       lambda: launch(system_monitor),
         "Search files":         search_menu,
         "Printers & scanners":  printers_menu if shutil.which("lpstat") else None,   # CUPS installed
@@ -425,6 +426,14 @@ def system_menu(arg):
         "Help":                 lambda: in_background(help_open),
         "Exit":                 exit_menu,
     }, prompt="System:")
+
+
+def notifications_menu():
+    entries = {("Resume" if notifications_paused() else "Pause") + " notifications": toggle_notifications}
+    n = notifications_waiting()
+    if n:
+        entries["Dismiss all (%d)" % n] = lambda: wm(notify_dismiss_all)
+    choose(entries, prompt="Notifications:")
 
 
 def exit_menu():

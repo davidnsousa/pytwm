@@ -163,7 +163,7 @@ notification_timeout = 10    # seconds
 
 Clicking a notification runs its default action, e.g. opens the browser tab it came from; it stays on the bar. `notify_next` dismisses it.
 
-`toggle_notifications` (Super+Shift+N) pauses them: they wait until turned back on. Their sounds are not: the apps play those themselves.
+`toggle_notifications` (Super+Shift+N, or system menu → Notifications) pauses them: they wait until turned back on. System menu → Notifications also dismisses them all. Their sounds are not: the apps play those themselves.
 
 ### Screen lock
 
@@ -225,6 +225,7 @@ Hold Super and, after `key_hints` seconds (0.4), a list of the Super keys shows 
 | `mute`, `mic_mute` | mute / unmute sound or microphone |
 | `(brightness, +5)` | brightness up 5% (`-5`: down) |
 | `notify_next` | dismiss the notification |
+| `notify_dismiss_all` | dismiss every notification, the waiting ones too |
 | `toggle_notifications` | pause / resume notifications |
 | `random_accent` | new random accent color, saved in `pref.py` |
 | `reload` | restart pytwm |
