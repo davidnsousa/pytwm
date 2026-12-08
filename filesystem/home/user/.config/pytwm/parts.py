@@ -134,29 +134,30 @@ def buttons():   # a function, so it sees terminal and the rest of pref.py
 
 status_interval = 1           # seconds
 
-# Icons from the Nerd Font in fonts; https://www.nerdfonts.com/cheat-sheet has more.
+# Icons from the Nerd Font in fonts, all from its Material Design set (nf-md-*) so they
+# look alike; https://www.nerdfonts.com/cheat-sheet has more.
 icons = {
-    "sound": "\uf028",          # volume
+    "sound": "\U000f057e",      # volume
     "sound_off": "\U000f075f",  # muted
-    "cpu": "\uf4bc",            # chip
-    "ram": "\U000f0479",        # memory card
+    "cpu": "\U000f035b",        # chip
+    "ram": "\U000f061a",        # memory stick
     "battery": "\U000f0079",
     "charging": "\U000f0084",   # battery with a plug
-    "bluetooth": "\uf294",
+    "bluetooth": "\U000f00af",
     "bluetooth_connected": "\U000f00b1",
     "bluetooth_off": "\U000f00b2",
     "ethernet": "\U000f0200",
     "ethernet_off": "\U000f0319",   # cables with an x: no connection at all
     "network_off": "\U000f001d",    # airplane: networking turned off
-    "wifi": "\uf1eb",
+    "wifi": "\U000f05a9",
     "wifi_alert": "\U000f16b5",     # on, but not connected
     "wifi_off": "\U000f05aa",       # turned off
     "vpn": "\U000f0498",        # shield
     "vpn_off": "\U000f099e",
-    "uptime": "\uf017",         # clock
+    "uptime": "\U000f0150",     # clock
     "date": "\U000f00ed",       # calendar
-    "notifications": "\uf0f3",  # bell
-    "notifications_off": "\uf1f6",  # paused
+    "notifications": "\U000f009a",  # bell
+    "notifications_off": "\U000f009b",  # paused
     "updates": "\U000f03d5",    # package with an arrow up
     "pytwm_updates": "\U000f0450",  # refresh
 }
