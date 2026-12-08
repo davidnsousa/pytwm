@@ -3807,11 +3807,6 @@ def notify_dismiss_all(arg=None):
         notify_close(n, REASON_DISMISSED)
 
 
-def notifications_waiting():
-    """How many notifications there are: the one on the bar and the ones waiting."""
-    return len(notify_queue)
-
-
 def notify_scheme(n):
     return scheme[("norm", "sel", "urgent")[n["urgency"]]]
 

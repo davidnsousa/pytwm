@@ -163,7 +163,7 @@ notification_timeout = 10    # seconds
 
 Clicking a notification runs its default action, e.g. opens the browser tab it came from; it stays on the bar. `notify_next` dismisses it.
 
-`toggle_notifications` (Super+Shift+N, or system menu → Notifications) pauses them: they wait until turned back on. System menu → Notifications also dismisses them all. Their sounds are not: the apps play those themselves.
+`toggle_notifications` (Super+Shift+N, or system menu → Toggle notifications) pauses them: they wait until turned back on. Their sounds are not: the apps play those themselves.
 
 ### Screen lock
 
