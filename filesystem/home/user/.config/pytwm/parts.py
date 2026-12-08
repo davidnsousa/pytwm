@@ -463,19 +463,48 @@ def network_menu():
     }, prompt="Network:")
 
 
+def network_action(cmd, failed, timeout=30):
+    """Run a network command (Wi-Fi, VPN, Bluetooth). The bar shows what it
+    did, so there is no notification when it works; when it doesn't, failed
+    is shown as one."""
+    if callable(cmd):                   # a not_set_notify placeholder: it says so
+        cmd()
+        return
+    if not run_ok(list(cmd) if isinstance(cmd, (list, tuple)) else sh(cmd), timeout):
+        notify(failed)
+    refresh_network()
+
+
+def refresh_network():
+    """Shows the network, VPN and Bluetooth parts as they are now, not up to
+    5 seconds later; and again a little after, for changes that take a moment
+    (an address, a VPN's name)."""
+    for again in (False, True):
+        if again:
+            time.sleep(3)
+        for func in (network_status, vpn_status, bluetooth_status):
+            every_last.pop(func, None)
+        update_status()
+
+
 def toggle_wifi_connection(dev):
     state = dict(nmcli_rows("DEVICE,STATE", "device")).get(dev, "")
-    output(["nmcli", "device", "disconnect" if state == "connected" else "connect", dev])
+    if state == "connected":
+        network_action(["nmcli", "device", "disconnect", dev], "Wi-Fi: could not disconnect")
+    else:
+        network_action(["nmcli", "device", "connect", dev], "Wi-Fi: could not connect")
 
 
 def toggle_wifi():
     on = plain("nmcli radio wifi").strip() == "enabled"
-    output(["nmcli", "radio", "wifi", "off" if on else "on"])
+    network_action(["nmcli", "radio", "wifi", "off" if on else "on"],
+                   "Wi-Fi: could not turn it %s" % ("off" if on else "on"))
 
 
 def toggle_networking():
     on = plain("nmcli networking").strip() == "enabled"
-    output(["nmcli", "networking", "off" if on else "on"])
+    network_action(["nmcli", "networking", "off" if on else "on"],
+                   "Could not turn networking %s" % ("off" if on else "on"))
 
 
 def wifi_menu():
@@ -498,22 +527,23 @@ def bluetooth_menu():
     if choice == "bluetoothctl":
         launch(term("bluetoothctl"))
     elif choice == "Toggle":
-        output(["bluetoothctl", "power", "off" if bluetooth_on() else "on"])
+        # bluetoothctl says whether it worked, but exits with 0 either way
+        on = bluetooth_on()
+        if "succeeded" not in plain(["bluetoothctl", "power", "off" if on else "on"]):
+            notify("Bluetooth: could not turn it %s" % ("off" if on else "on"))
+        refresh_network()
     elif choice:
         mac, _, name = choice.partition(" ")
-        if "Connection successful" in plain(["bluetoothctl", "connect", mac], timeout=20):
-            notify("Connected to " + name)
-        else:
+        if "Connection successful" not in plain(["bluetoothctl", "connect", mac], timeout=20):
             notify("Could not connect to " + name)
+        refresh_network()
 
 
 def toggle_vpn():
     if vpn_active():
-        output(vpn_disconnect)
-        notify("VPN off")
+        network_action(vpn_disconnect, "VPN: could not disconnect", timeout=60)
     else:
-        output(vpn_connect)
-        notify("VPN on")
+        network_action(vpn_connect, "VPN: could not connect", timeout=60)
 
 
 def printers_menu():
