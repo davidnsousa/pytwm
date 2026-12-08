@@ -194,6 +194,8 @@ Each program is a command: the program and its options, e.g. `["flameshot", "gui
 
 `browser = default_browser` opens the system's default browser.
 
+`browser_menu`, on Super+W, opens `browser`; when it has more than one profile, a menu asks which. It knows the profiles of Chromium, Chrome, Brave, Vivaldi, Edge, Helium, Firefox and LibreWolf (`browser_homes` in `parts.py`); other browsers just open.
+
 `not_set_notify("Web browser")` marks a program as not set: using it shows a notification.
 
 ## Keys

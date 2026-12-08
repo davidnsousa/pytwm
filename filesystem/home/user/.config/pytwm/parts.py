@@ -9,6 +9,8 @@ one icon with icons["cpu"] = "...". Saving this file applies it, like pref.py.
 Everything pytwm offers is described in doc.md, next to this file.
 """
 
+import configparser
+import json
 import os
 import shutil
 import time
@@ -406,6 +408,71 @@ def help_open():
         notify("Help needs the markdown package: run setup.sh")
         return
     launch([*browser, doc_page])
+
+# Browsers whose profiles browser_menu() reads, by .desktop name or program:
+# (the program, where it keeps its profiles). Chromium's kind keep them in
+# "Local State", Firefox's in profiles.ini.
+browser_homes = {
+    "chromium":              ("chromium", "~/.config/chromium"),
+    "google-chrome":         ("google-chrome-stable", "~/.config/google-chrome"),
+    "google-chrome-stable":  ("google-chrome-stable", "~/.config/google-chrome"),
+    "brave-browser":         ("brave", "~/.config/BraveSoftware/Brave-Browser"),
+    "brave":                 ("brave", "~/.config/BraveSoftware/Brave-Browser"),
+    "vivaldi-stable":        ("vivaldi-stable", "~/.config/vivaldi"),
+    "vivaldi":               ("vivaldi", "~/.config/vivaldi"),
+    "microsoft-edge":        ("microsoft-edge-stable", "~/.config/microsoft-edge"),
+    "microsoft-edge-stable": ("microsoft-edge-stable", "~/.config/microsoft-edge"),
+    "helium":                ("helium-browser", "~/.config/net.imput.helium"),
+    "helium-browser":        ("helium-browser", "~/.config/net.imput.helium"),
+    "firefox":               ("firefox", "~/.config/mozilla/firefox ~/.mozilla/firefox"),
+    "librewolf":             ("librewolf", "~/.config/librewolf/librewolf ~/.librewolf"),
+}
+
+
+def browser_profiles():
+    """The profiles of `browser` (the system's default one with default_browser),
+    as [(name, command that opens it)]; [] for a browser not in browser_homes."""
+    if callable(browser):                       # a not_set_notify placeholder
+        return []
+    if browser is default_browser:
+        name = plain("xdg-settings get default-web-browser").strip().removesuffix(".desktop")
+    else:
+        name = os.path.basename(browser[0])
+    if name not in browser_homes:
+        return []
+    program, homes = browser_homes[name]
+    cmd = [program] if browser is default_browser else list(browser)
+    for home in map(os.path.expanduser, homes.split()):
+        if os.path.exists(os.path.join(home, "Local State")):          # Chromium's kind
+            try:
+                with open(os.path.join(home, "Local State"), encoding="utf-8") as f:
+                    info = json.load(f)["profile"]
+                found = info["info_cache"]
+            except (OSError, ValueError, KeyError, TypeError):
+                return []
+            order = [d for d in info.get("profiles_order", []) if d in found]
+            order += sorted(d for d in found if d not in order)
+            return [(found[d].get("name") or d, cmd + ["--profile-directory=" + d]) for d in order]
+        if os.path.exists(os.path.join(home, "profiles.ini")):        # Firefox's kind
+            ini = configparser.ConfigParser(interpolation=None)
+            try:
+                ini.read(os.path.join(home, "profiles.ini"), encoding="utf-8")
+            except configparser.Error:
+                return []
+            return [(ini[s]["Name"], cmd + ["-P", ini[s]["Name"]])
+                    for s in ini.sections() if s.startswith("Profile") and "Name" in ini[s]]
+    return []
+
+
+def browser_menu(arg=None):
+    """The browser; when it has more than one profile, a menu asks which."""
+    profiles = browser_profiles()
+    if len(profiles) < 2:
+        return launch(browser)
+    commands = dict(profiles)
+    picked = menu(list(commands), prompt="Browser profile:")
+    if picked in commands:
+        launch(commands[picked])
 
 config_files = [
     prefs_file, HOME + "/.bashrc",

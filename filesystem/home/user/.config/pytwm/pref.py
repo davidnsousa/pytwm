@@ -83,7 +83,7 @@ def keys():   # a function, so it uses the menus as they are after this file
         "super+t":               terminal,
         "super+e":               term(*editor),
         "super+f":               file_manager,
-        "super+w":               browser,
+        "super+w":               browser_menu,           # the browser; a menu of its profiles when it has several
         "Print":                 screenshot,
         "super+x":               launcher,               # the program launcher
         "super+s":               system_menu,
