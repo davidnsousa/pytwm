@@ -140,7 +140,7 @@ icons = {
     "sound": "\U000f057e",      # volume
     "sound_off": "\U000f075f",  # muted
     "cpu": "\U000f035b",        # chip
-    "ram": "\U000f061a",        # memory stick
+    "ram": "\U000f01bc",        # database
     "battery": "\U000f0079",
     "charging": "\U000f0084",   # battery with a plug
     "bluetooth": "\U000f00af",
