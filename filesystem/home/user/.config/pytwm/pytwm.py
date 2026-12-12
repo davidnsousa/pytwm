@@ -2951,7 +2951,7 @@ def hints_list(layer):
 
 
 def hints_show():
-    """Shows the list for hint_mask, in the middle of the focused monitor."""
+    """Shows the list for hint_mask, across the bottom of the focused monitor."""
     global hint_win, hint_paint
     entries, more = hints_list(hint_mask)
     if not entries and not more:
@@ -2964,11 +2964,10 @@ def hints_show():
     kw = max([drw.fontset_getwidth(k) for k, _ in entries] + [0])
     dw = min(max([drw.fontset_getwidth(d) for _, d in entries] + [0]), m.mw // 4)
     colw = kw + dw + 2 * pad
-    ncols = max(1, min(3, len(entries), (m.mw * 9 // 10 - pad) // max(colw, 1)))
+    w = m.mw - 2 * borderpx                # the whole width of the monitor
+    ncols = max(1, min(len(entries), (w - pad) // max(colw, 1)))
     rows = -(-len(entries) // ncols)
-    w = max(ncols * colw + pad, drw.fontset_getwidth(title) + 2 * pad,
-            drw.fontset_getwidth(footer) + 2 * pad)
-    w = min(w, m.mw - 2 * borderpx)
+    colw = (w - pad) // ncols              # the columns share the width
     h = bh * (1 + rows + (1 if more else 0)) + pad // 2 * (2 if entries else 1)
     h = min(h, m.mh - 2 * borderpx)
     cols = (colors["sel"][1], colors["norm"][1], colors["sel"][1])
@@ -2994,8 +2993,8 @@ def hints_show():
             drw.text(0, y0 + rows * bh if entries else bh, w, bh, pad // 2, footer, 0)
         drw.map(hint_win.id, 0, 0, w, h)
 
-    x = m.mx + (m.mw - w) // 2 - borderpx
-    y = m.my + (m.mh - h) // 2 - borderpx
+    x = m.mx
+    y = m.my + m.mh - h - 2 * borderpx
     if hint_win is None:
         hint_win = root.create_window(x, y, w, h, borderpx, X.CopyFromParent, X.CopyFromParent,
                                       X.CopyFromParent, override_redirect=1,
