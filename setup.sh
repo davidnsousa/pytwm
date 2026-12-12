@@ -67,7 +67,7 @@ if command -v dialog >/dev/null; then
         packages "System update, yay, pytwm's packages, qfm"          on \
         printing "Printing and scanning (CUPS, SANE)"                 $printing \
         pytwm    "pytwm files and its Python packages"                on \
-        system   "User groups, touchpad, services, firewall, keyring" on \
+        system   "Groups, touchpad, services, firewall, keyring, quiet boot" on \
         defaults "Image viewer, browser, folder app, btop theme"      on \
         3>&1 1>&2 2>&3) || { clear; exit; }
     clear
@@ -214,6 +214,29 @@ if want system; then
       'session    optional     pam_gnome_keyring.so auto_start' | sudo tee -a /etc/pam.d/login >/dev/null
     grep -q pam_gnome_keyring /etc/pam.d/passwd || \
       echo 'password   optional     pam_gnome_keyring.so' | sudo tee -a /etc/pam.d/passwd >/dev/null
+
+    # QUIET BOOT: only the boot splash (the Arch logo, when the boot image has one)
+    # and errors show, not every kernel and systemd message. The options go in
+    # /etc/kernel/cmdline (unified kernel images, rebuilt here) or in the options
+    # line of systemd-boot's entries; options already there are not added twice.
+    quiet_opts=(quiet loglevel=3 rd.udev.log_level=3 systemd.show_status=false vt.global_cursor_default=0)
+    add_opts() {   # add_opts FILE [PREFIX]: add the missing options to FILE's first line starting with PREFIX
+        local f=$1 prefix=$2 line new o
+        line=$(grep -m1 "^$prefix" "$f") || return 1
+        new=$line
+        for o in "${quiet_opts[@]}"; do
+            [[ " $new " == *" $o "* ]] || new+=" $o"
+        done
+        [ "$new" = "$line" ] && return 1
+        sudo sed -i "0,/^$prefix/s|^$prefix.*|${new//|/\\|}|" "$f"
+    }
+    if [ -f /etc/kernel/cmdline ]; then
+        add_opts /etc/kernel/cmdline && sudo mkinitcpio -P
+    else
+        for entry in /boot/loader/entries/*.conf; do
+            [ -f "$entry" ] && add_opts "$entry" "options "
+        done
+    fi
 fi
 
 # DEFAULT APPS AND THEMES
