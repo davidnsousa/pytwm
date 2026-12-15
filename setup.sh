@@ -11,6 +11,7 @@ export DIALOGRC=filesystem/home/user/.config/pytwm/dialogrc   # dialog colors
 PKGS=(
   python
   libxft
+  libxcursor
   gdk-pixbuf2
   xorg-server
   xorg-xinit
@@ -30,6 +31,7 @@ PKGS=(
   adw-gtk-theme
   gnome-themes-extra-gtk2
   papirus-icon-theme
+  bibata-cursor-theme-bin
   ttf-dejavu
   bluez
   bluez-utils

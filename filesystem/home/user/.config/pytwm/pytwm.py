@@ -1690,12 +1690,13 @@ def setup():
     netatom["WMWindowType"] = dpy.intern_atom("_NET_WM_WINDOW_TYPE")
     netatom["WMWindowTypeDialog"] = dpy.intern_atom("_NET_WM_WINDOW_TYPE_DIALOG")
     netatom["ClientList"] = dpy.intern_atom("_NET_CLIENT_LIST")
-    # init cursors
+    # init cursors: from the cursor theme, or else X's own
     font = dpy.open_font("cursor")
-    for i, shape in ((CUR_NORMAL, Xcursorfont.left_ptr), (CUR_RESIZE, Xcursorfont.sizing),
-                     (CUR_MOVE, Xcursorfont.fleur)):
-        cursor[i] = font.create_glyph_cursor(font, shape, shape + 1,
-                                             (0, 0, 0), (65535, 65535, 65535))
+    for i, shape, names in ((CUR_NORMAL, Xcursorfont.left_ptr, ("left_ptr", "default")),
+                            (CUR_RESIZE, Xcursorfont.sizing, ("sizing", "se-resize", "bottom_right_corner")),
+                            (CUR_MOVE, Xcursorfont.fleur, ("fleur", "move", "all-scroll"))):
+        cursor[i] = theme_cursor(names) or font.create_glyph_cursor(
+            font, shape, shape + 1, (0, 0, 0), (65535, 65535, 65535))
     # init appearance
     for name, cols in colors.items():
         scheme[name] = drw.scm_create(cols)
@@ -4245,7 +4246,13 @@ def wallpaper_update():
 #  a Papirus icon theme, the folders take the Papirus color nearest the
 #  accent: a small icon theme of links in ~/.local/share/icons, one per color
 #  ("Papirus-Dark-magenta"), with the folder icons pointing at that color and
-#  everything else from Papirus itself.
+#  everything else from Papirus itself. The cursor theme is copied there too,
+#  with the accent in place of black ("Bibata-Modern-Classic-pytwm-005577"):
+#  a new name for each accent, as apps only load a cursor theme again when its
+#  name changes. pytwm's own cursors come from it as well. Other X apps
+#  (alacritty, xterm) read the name only when they start, so after a change the
+#  X server swaps the cursors they have (recursor_apps), and the earlier
+#  copies become links to the new one, for the cursors they load later.
 #  The files and gsettings are only written on the real display
 #  (session_display), never from a test in Xephyr.
 # ============================================================================
@@ -4253,10 +4260,15 @@ def wallpaper_update():
 xsettings_win = None
 xsettings_serial = 0
 icon_theme_used = None        # the folder-colored copy of the icon theme, when there is one
+cursor_theme_used = None      # the accent-colored copy of the cursor theme, when there is one
 
 
 def icon_theme_name():
     return icon_theme_used or (prefns.get("gtk") or {}).get("icon_theme")
+
+
+def cursor_theme_name():
+    return cursor_theme_used or (prefns.get("gtk") or {}).get("cursor_theme")
 
 
 def gtk_settings():
@@ -4267,6 +4279,8 @@ def gtk_settings():
     v = {names[k]: g[k] for k in names if g.get(k)}
     if icon_theme_name():
         v["gtk-icon-theme-name"] = icon_theme_name()
+    if cursor_theme_name():
+        v["gtk-cursor-theme-name"] = cursor_theme_name()
     if g.get("dark") is not None:
         v["gtk-application-prefer-dark-theme"] = 1 if g["dark"] else 0
     return v
@@ -4426,6 +4440,179 @@ def papirus_folders(theme, accent):
     return name
 
 
+XCURSOR_IMAGE = 0xfffd0002     # the type of an image in an Xcursor file
+
+
+def recolor_cursor(data, accent, known):
+    """An Xcursor file with the accent (r, g, b: 0-255) in place of black.
+    White, and colors like red or green, stay; greys and soft edges become
+    the blend in between. known: {pixel: new pixel}, kept between files."""
+    import array, struct
+    if data[:4] != b"Xcur":
+        raise ValueError("not an Xcursor file")
+    out = bytearray(data)
+    header, _, ntoc = struct.unpack_from("<III", data, 4)
+    for i in range(ntoc):
+        kind, _, pos = struct.unpack_from("<III", data, header + 12 * i)
+        if kind != XCURSOR_IMAGE:
+            continue
+        size, _, _, _, w, h = struct.unpack_from("<6I", data, pos)
+        start, end = pos + size, pos + size + 4 * w * h
+        if end > len(data):
+            raise ValueError("cut short")
+        pixels = array.array("I", data[start:end])      # 0xAARRGGBB, colors already times alpha
+        for p in set(pixels).difference(known):
+            a, r, g, b = p >> 24, p >> 16 & 255, p >> 8 & 255, p & 255
+            black = max(0, a - max(r, g, b))            # how much black the pixel has
+            r, g, b = (min(a, c + (black * k + 127) // 255) for c, k in zip((r, g, b), accent))
+            known[p] = a << 24 | r << 16 | g << 8 | b
+        out[start:end] = array.array("I", [known[p] for p in pixels]).tobytes()
+    return bytes(out)
+
+
+def cursor_copies():
+    """The copies of cursor themes made by accent_cursors, and the links left
+    in place of earlier ones."""
+    import re
+    try:
+        names = os.listdir(ICON_DIRS[0])
+    except OSError:
+        return []
+    found = [os.path.join(ICON_DIRS[0], n) for n in names if re.fullmatch(r".+-pytwm-[0-9a-f]{6}", n)]
+    return [d for d in found if os.path.islink(d) or os.path.isfile(os.path.join(d, ".pytwm"))]
+
+
+def accent_cursors(theme, accent, write):
+    """The name of a copy of the cursor theme with the accent in place of
+    black, or the theme itself if it has no cursors. write: make the copy if
+    it isn't there yet."""
+    import re, struct
+    base = next((os.path.join(d, theme) for d in ICON_DIRS
+                 if os.path.isdir(os.path.join(d, theme, "cursors"))), None)
+    if not base or not re.fullmatch(r"#[0-9a-fA-F]{6}", accent):
+        return theme
+    name = "%s-pytwm-%s" % (theme, accent[1:].lower())
+    dest = os.path.join(ICON_DIRS[0], name)
+    source = os.path.join(base, "cursors")
+    stamp = "%s %s" % (base, os.stat(source).st_mtime)
+    try:
+        with open(os.path.join(dest, ".pytwm")) as f:
+            # made already, from this version of the theme (a link: to another accent's)
+            if f.read() == stamp and not os.path.islink(dest):
+                return name
+    except OSError:
+        pass
+    if not write:
+        return theme
+    tmp = dest + ".new"
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(os.path.join(tmp, "cursors"))
+    rgb, known = [int(accent[i:i + 2], 16) for i in (1, 3, 5)], {}
+    for f in os.listdir(source):
+        path, new = os.path.join(source, f), os.path.join(tmp, "cursors", f)
+        if os.path.islink(path) and "/" not in os.readlink(path):
+            os.symlink(os.readlink(path), new)    # another name for a cursor in the same folder
+        elif os.path.isfile(path):
+            with open(path, "rb") as fh:
+                data = fh.read()
+            try:
+                data = recolor_cursor(data, rgb, known)
+            except (ValueError, struct.error):
+                continue                          # the theme's own is used: see Inherits
+            with open(new, "wb") as fh:
+                fh.write(data)
+    with open(os.path.join(tmp, "index.theme"), "w") as f:
+        f.write("[Icon Theme]\nName=%s\nInherits=%s\n" % (name, theme))
+    with open(os.path.join(tmp, ".pytwm"), "w") as f:
+        f.write(stamp)
+    if os.path.islink(dest):
+        os.remove(dest)
+    shutil.rmtree(dest, ignore_errors=True)
+    os.rename(tmp, dest)
+    for d in cursor_copies():
+        if d != dest:
+            if os.path.islink(d):
+                os.remove(d)
+            else:
+                shutil.rmtree(d, ignore_errors=True)
+            os.symlink(name, d)
+    return name
+
+
+def cursor_theme_start():
+    """Choose the cursor theme, before anything uses it: the copy in the
+    accent color with the gtk setting "accent". Returns an error to show, or
+    None."""
+    global cursor_theme_used
+    g = prefns.get("gtk") or {}
+    write = ondisplay(prefns.get("session_display", ":0"))
+    if g.get("accent") and g.get("cursor_theme"):
+        try:
+            if write and "PYTWM_RESTORE" not in os.environ:
+                for d in filter(os.path.islink, cursor_copies()):
+                    os.remove(d)              # a fresh start: no app uses the old names
+            cursor_theme_used = accent_cursors(g["cursor_theme"], str(prefns.get("accent", "")), write)
+        except OSError as ex:
+            return "gtk: cursor colors: %s" % ex
+
+
+def xcursor_lib(conn):
+    """libXcursor, set to load from the cursor theme on this (Xlib)
+    connection, or None without it."""
+    try:
+        lib = ctypes.CDLL("libXcursor.so.1")
+    except OSError:
+        return None
+    _sig(lib, "XcursorSetTheme", ctypes.c_int, c_dpy, ctypes.c_char_p)(
+        conn, cursor_theme_name().encode())
+    if text_dpi():
+        _sig(lib, "XcursorSetDefaultSize", ctypes.c_int, c_dpy, ctypes.c_int)(
+            conn, 24 * gtk_scale())
+    return lib
+
+
+def recursor_apps():
+    """Give open apps the cursors of the current theme: the X server replaces
+    each cursor they have by the one with the same name. In the background, so
+    on a connection of its own."""
+    theme = cursor_theme_name()
+    folder = next((d for d in (os.path.join(i, theme, "cursors") for i in ICON_DIRS)
+                   if os.path.isdir(d)), None) if theme else None
+    if not folder:
+        return
+    conn = XOpenDisplay(None)
+    if not conn:
+        return
+    try:
+        lib = xcursor_lib(conn)
+        if not lib:
+            return
+        load = _sig(lib, "XcursorLibraryLoadCursor", XID, c_dpy, ctypes.c_char_p)
+        change = _sig(ctypes.CDLL("libXfixes.so.3"), "XFixesChangeCursorByName",
+                      None, c_dpy, XID, ctypes.c_char_p)
+        for name in os.listdir(folder):
+            new = load(conn, name.encode())
+            if new:
+                change(conn, new, name.encode())
+        XSync(conn, False)
+    finally:
+        _sig(_x11, "XCloseDisplay", ctypes.c_int, c_dpy)(conn)
+
+
+def theme_cursor(names):
+    """The first of these cursors that the cursor theme has, as an X id, or
+    None. It belongs to drw's connection, which stays open."""
+    if not cursor_theme_name():
+        return None
+    lib = xcursor_lib(drw.dpy)
+    if not lib:
+        return None
+    load = _sig(lib, "XcursorLibraryLoadCursor", XID, c_dpy, ctypes.c_char_p)
+    found = next((c for c in (load(drw.dpy, n.encode()) for n in names) if c), None)
+    XSync(drw.dpy, False)           # so it exists before dpy, another connection, uses it
+    return found
+
+
 GTK2_FALLBACK = "/usr/share/themes/%s/gtk-2.0"     # Adwaita's GTK 2 version (gnome-themes-extra)
 
 
@@ -4495,7 +4682,7 @@ def apply_gtk_settings():
     g = prefns.get("gtk") or {}
     dark = g.get("dark")
     for key, value in (("gtk-theme", g.get("theme")), ("icon-theme", icon_theme_name()),
-                       ("cursor-theme", g.get("cursor_theme")), ("font-name", g.get("font")),
+                       ("cursor-theme", cursor_theme_name()), ("font-name", g.get("font")),
                        ("color-scheme", None if dark is None
                                         else "prefer-dark" if dark else "default")):
         if value and output(["gsettings", "get", "org.gnome.desktop.interface", key]
@@ -4504,16 +4691,22 @@ def apply_gtk_settings():
 
 
 def apply_dpi():
-    """Set Xft.dpi and Xcursor.size in the X resources (what `xrdb` does with
-    ~/.Xresources), so pytwm and the X apps started after it use that text
-    and cursor size. dpi = None leaves the resources as they are."""
-    value = text_dpi()
-    if not value:
+    """Set Xft.dpi, Xcursor.size and Xcursor.theme in the X resources (what
+    `xrdb` does with ~/.Xresources), so pytwm and the X apps started after it
+    use that text and cursor. dpi = None leaves the sizes as they are, and no
+    cursor theme leaves the theme."""
+    value, theme = text_dpi(), cursor_theme_name()
+    new = {}
+    if value:
+        new.update({"Xft.dpi:": value, "Xcursor.size:": 24 * gtk_scale()})
+    if theme:
+        new["Xcursor.theme:"] = theme
+    if not new:
         return
     res = xcall(root.get_full_property, Xatom.RESOURCE_MANAGER, Xatom.STRING)
     lines = bytes(res.value).decode("utf-8", "replace").splitlines() if res else []
-    lines = [l for l in lines if not l.startswith(("Xft.dpi:", "Xcursor.size:"))]
-    lines += ["Xft.dpi:\t%s" % value, "Xcursor.size:\t%d" % (24 * gtk_scale())]
+    lines = [l for l in lines if not l.startswith(tuple(new))]
+    lines += ["%s\t%s" % (k, v) for k, v in new.items()]
     root.change_property(Xatom.RESOURCE_MANAGER, Xatom.STRING, 8,
                          ("\n".join(lines) + "\n").encode())
     dpy.sync()
@@ -4545,7 +4738,8 @@ def xsettings_update(theme=None):
     global xsettings_serial
     if not xsettings_win:
         return
-    g = dict(prefns.get("gtk") or {}, icon_theme=icon_theme_name())
+    g = dict(prefns.get("gtk") or {}, icon_theme=icon_theme_name(),
+             cursor_theme=cursor_theme_name())
     if theme:
         g["theme"] = theme
     settings = [(name, g[k]) for k, name in (("theme", "Net/ThemeName"),
@@ -5333,11 +5527,14 @@ def main():
     checkotherwm()
     load_prefs()
     scale_update(starting=True)     # dpi = "auto": the scale from the monitors
-    apply_dpi()                     # before setup() opens the fonts
+    cursor_error = cursor_theme_start()
+    apply_dpi()                     # before setup() opens the fonts and cursors
     setup()
     scan()
     if os.environ.pop("PYTWM_RESTORE", None):
         restorestate()
+        threading.Thread(target=_background, args=(lambda arg: recursor_apps(), None),
+                         daemon=True).start()
     else:
         # a fresh start, not a reload: autostart, only on the real display
         # (not a test in Xephyr)
@@ -5363,6 +5560,8 @@ def main():
     err = os.environ.pop("PYTWM_ERROR", None)
     if err:
         showerror(err)
+    if cursor_error:
+        showerror(cursor_error)
     if pref_clashes:
         showerror("pref.py: %s hides pytwm's function of that name; rename it" % ", ".join(pref_clashes))
     run()

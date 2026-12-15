@@ -40,10 +40,10 @@ wallpaper_mode = "fill"       # fill (covers the screen), fit (all of it), stret
 gtk = {
     "theme": "adw-gtk3-dark",        # a folder in /usr/share/themes or ~/.themes
     "icon_theme": "Papirus-Dark",    # a folder in /usr/share/icons or ~/.icons
-    "cursor_theme": None,            # e.g. "Adwaita"
+    "cursor_theme": "Bibata-Modern-Classic",  # a folder in /usr/share/icons or ~/.icons
     "font": "DejaVu Sans 10",        # "Family Size"
     "dark": True,                    # dark mode, for apps that only know light or dark
-    "accent": True,                  # apps and folder icons take the accent color
+    "accent": True,                  # apps, folder icons and the cursor take the accent color
 }
 
 # --- screen ---------------------------------------------------------------------

@@ -129,14 +129,16 @@ Dead keys and compose don't work in menus.
 gtk = {
     "theme": "adw-gtk3-dark",
     "icon_theme": "Papirus-Dark",
-    "cursor_theme": None,
+    "cursor_theme": "Bibata-Modern-Classic",
     "font": "DejaVu Sans 10",
     "dark": True,      # dark mode
-    "accent": True,    # apps and folder icons use the accent color
+    "accent": True,    # apps, folder icons and the cursor use the accent color
 }
 ```
 
 `None` leaves a setting unchanged. Open GTK apps update when you save. pytwm also writes these settings to the GTK settings files and gsettings, for apps started later. libadwaita apps follow only `dark` and the accent.
+
+With `accent`, the cursor has the accent color in place of black, so choose a black cursor theme, like `Bibata-Modern-Classic` (round) or `Bibata-Original-Classic` (sharp). pytwm makes the colored copy in `~/.local/share/icons`. Open apps change cursor when you save.
 
 Old GTK 2 apps get Adwaita's GTK 2 look (package gnome-themes-extra-gtk2) when the theme has no GTK 2 version, like adw-gtk3.
 
