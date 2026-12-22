@@ -20,6 +20,8 @@ Then reboot and run `startx`.
 
 `setup.sh` installs the packages, enables the services and copies the files in
 [filesystem/home/user](filesystem/home/user/) to your home folder.
+It also installs the GitHub CLI; on your first login, the terminal that opens shows
+how to log in to GitHub, so you can clone your private repositories.
 
 ## Use
 

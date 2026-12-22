@@ -54,6 +54,7 @@ PKGS=(
   polkit-gnome
   gnome-keyring
   seahorse
+  github-cli
 )
 
 PRINT_PKGS=(cups sane sane-airscan ipp-usb xsane)

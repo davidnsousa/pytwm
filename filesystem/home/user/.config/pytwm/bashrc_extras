@@ -35,3 +35,17 @@ calc() {
         printf "%*s\n" 20 "$ans"
     done
 }
+
+# GitHub login: on the desktop, the first terminal shows how to log in to GitHub
+# (for private repositories such as pytwm-setup) while the GitHub CLI isn't
+# logged in; shown once, then remembered in ~/.local/state/pytwm/gh-login-shown
+gh_shown=~/.local/state/pytwm/gh-login-shown
+if [ -n "$DISPLAY" ] && [ ! -e "$gh_shown" ] && command -v gh >/dev/null &&
+   ! gh auth token >/dev/null 2>&1; then
+    echo "To clone your private GitHub repositories, log in to GitHub:"
+    echo "  gh auth login --hostname github.com --git-protocol https --web --clipboard && gh auth setup-git"
+    echo "(Shown once. To show it again in new terminals: rm $gh_shown)"
+    echo
+    mkdir -p "${gh_shown%/*}" && touch "$gh_shown"
+fi
+unset gh_shown
